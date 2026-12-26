@@ -1,0 +1,86 @@
+/* The vortex you charge up by eating, the upgrades you pick during a match, and the twist in every Mayhem. */
+
+/* ───────── Vortex ───────── */
+const spinning=h=>h.alive&&h.vor>0&&h.vor<=VORTEX.secs;                 // rivals wind up first, so you get a warning
+const maw=h=>h.r*FIT*(spinning(h)?VORTEX.bite:1);                      // the biggest thing this hole can take right now
+const discMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:U.uT,c:{value:new Color()},k:{value:0},hole:{value:.3}},
+  vertexShader:'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 v;uniform float uT,k,hole;uniform vec3 c;${NOISE}void main(){float d=length(v);if(d>1.||d<hole*.96)discard;float u=(d-hole)/(1.-hole),a=atan(v.y,v.x),s=a+log(d+.02)*3.4+uT*7.;
+    float arm=pow(.5+.5*sin(s*3.),3.),n=fb(vec2(cos(s)*2.2+d*3.+uT*2.,sin(s)*2.2+d*3.)),rim=smoothstep(.1,.0,u);
+    float g=(arm*.75+.25)*smoothstep(.25,.75,n)*pow(1.-u,1.3)*1.5+rim*1.6;gl_FragColor=vec4(mix(c,vec3(1.),rim*.4+arm*n*.25)*g*k*2.,1.);}`});
+const discs=Array.from({length:4},()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.02,1,96,1).rotateX(-Math.PI/2),discMat());m.visible=false;m.renderOrder=2;m.frustumCulled=false;scene.add(m);return m});
+function charge(h,n){if(S.kind==='menu'||h.vor>0)return;const was=h.charge;h.charge=Math.min(1,was+n*(h.perks.storm?2:1)*(S.twist==='storm'?3:1)*(h===me?1:TOUGH.vortex(h.iq)));
+  if(h===me&&was<1&&h.charge>=1){sfx.chime([440,554,659,880],'sine',.06,.1);const n=+store.get('vortexed',0);if(n<3)say('Vortex ready',touch?'Tap Vortex to drag everything in':'Press Q to drag everything in',2)}}
+function vortex(h){
+  if(!h.alive||S.count>0||S.pick||h.stun>0||h.vor>0)return;if(h.charge<1){if(h===me)tone(160,110,.09,'square',.04);return}
+  h.charge=0;h.vors++;h.glow=3;
+  if(h===me){h.vor=VORTEX.secs;store.set('vortexed',+store.get('vortexed',0)+1);sfx.vortex();buzz(160);S.shake=Math.max(S.shake,1.1);if(!calm)S.slow=.3;say('Vortex!','',.8)}
+  else{h.vor=VORTEX.secs+VORTEX.warn;talk(h,pick2(['Come here!','Dinner time','Open wide']),2);if(close(h)){sfx.warn();if(me.r<h.r*1.05&&dist(h,me)<VORTEX.reach(h.r)+8)say('Vortex!',`${h.name} is pulling you in. Boost away.`,1.6)}}}
+// a rival saves it for a crowd, or for someone small enough to swallow
+function tempted(h,dt){
+  if(h.charge<1||(h.aimV-=dt)>0)return;h.aimV=.6;const R=VORTEX.reach(h.r);let v=0;
+  for(const q of holes)if(q!==h&&q.alive&&h.r>q.r*VORTEX.level&&dist(q,h)<h.r+R*.55)v+=q===me?S.vorT>0?0:6:4;
+  for(const o of objs)if(o.st===0&&o.d.need<h.r*FIT*VORTEX.bite&&Math.abs(o.x-h.x)<R*.7&&Math.abs(o.z-h.z)<R*.7)v+=o.d.need*.12;
+  if(v>lerp(9,5,h.iq)){vortex(h);h.aimV=4;if(dist(h,me)<R+20)S.vorT=lerp(26,11,h.iq)}}
+let whirl=[]; // holes with a vortex running
+function stepVortex(dt){
+  S.vorT-=dt;whirl=[];let i=0;
+  for(const h of holes){h.px=h.pz=0;if(!h.alive)h.vor=0;if(h.vor<=0)continue;const warm=h.vor>VORTEX.secs,was=h.vor;h.vor=Math.max(0,h.vor-dt);
+    const R=VORTEX.reach(h.r)+h.r,m=discs[i++];if(m){const u=m.material.uniforms;m.visible=true;m.position.set(h.x,.09,h.z);m.scale.setScalar(R);u.c.value.set(h.color);u.hole.value=h.r/R;u.k.value=warm?.35+.3*Math.sin(S.t*22):Math.min(1,h.vor*1.6)}
+    if(warm)continue;if(was>VORTEX.secs&&close(h))sfx.vortex();whirl.push(h);h.glow=Math.max(h.glow,1.4);
+    if(close(h)){S.shake=Math.max(S.shake,h===me?.45:.25);for(let n=0;n<2;n++)if(Math.random()<dt*50){const a=R1(0,TAU),q=R*R1(.6,1);puff({x:h.x+Math.cos(a)*q,z:h.z+Math.sin(a)*q,y:R1(.3,2),vx:-Math.cos(a)*q*1.3-Math.sin(a)*q*.9,vz:-Math.sin(a)*q*1.3+Math.cos(a)*q*.9,drag:.3,s0:1.4,s1:.4,a:.4,c:lin(DUST).map(v=>v*.8),life:.7})}}
+    let n=0;const lim=maw(h);for(const o of objs)if(o.st===0&&o.gr===1&&o.d.need<lim&&loose.length<150&&n<7&&dist(o,h)<R*(1.05-h.vor/VORTEX.secs*.5)){n++;loosen(o)}}
+  for(;i<discs.length;i++)discs[i].visible=false;
+  for(const h of whirl)for(const q of holes)if(q!==h&&q.alive&&!(q.safe>0&&q===me&&q.perks.life)){const dx=h.x-q.x,dz=h.z-q.z,D=Math.hypot(dx,dz)||1,R=VORTEX.reach(h.r)+h.r;if(D>R)continue;const f=VORTEX.drag*(1.1-D/R)*clamp(h.r/q.r,.25,1.25);q.px+=dx/D*f-dz/D*f*.35;q.pz+=dz/D*f+dx/D*f*.35}}
+// fling a loose thing round and in; it lifts off the street until it is over the hole
+function swirl(o,dt){
+  for(const h of whirl){const dx=h.x-o.x,dz=h.z-o.z,D=Math.hypot(dx,dz)||1,R=VORTEX.reach(h.r)+h.r;if(D>R||o.d.need>maw(h)||o.shot&&o.shot.h===h)continue;
+    const f=1-D/R,ux=dx/D,uz=dz/D,big=1/(1+o.d.need*.08);o.vx+=(ux*(46+60*f)-uz*52*(1-f*.8))*big*dt;o.vz+=(uz*(46+60*f)+ux*52*(1-f*.8))*big*dt;const e=Math.exp(-1.7*dt);o.vx*=e;o.vz*=e;
+    if(D>h.r*.8&&o.y<o.d.h*.5+1+f*h.r*.7)o.vy+=(GRAV+26)*big*dt;o.vy*=Math.exp(-1.2*dt);o.wx+=R1(-9,9)*big*dt;o.wy+=5*dt;o.calm=0;o.slick=.1;return}}
+
+/* ───────── Upgrades ───────── */
+const PERKS={
+  triple:{name:'Triple spit',tip:'Fire three meals at once',i:'M3 12h12M11 8l4 4-4 4M6 5h12M15 2l3 3-3 3M6 19h12M15 16l3 3-3 3'},
+  blast:{name:'Boom spit',tip:'Whatever you spit blows up where it lands',i:'M12 2l2.4 5.6L20 5l-2.200 5.700L23 13l-5.600 1.500L18 21l-5-3.600L8 22l-.4-6.200L2 14l5-3.200L4.500 5l5.700 2.500z'},
+  wide:{name:'Big mouth',tip:'Your hole is 15% wider from now on',i:'M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4M12 5v14'},
+  reach:{name:'Sticky rim',tip:'Small things nearby slide in by themselves',i:'M5 3v9a7 7 0 0 0 14 0V3h-4v9a3 3 0 0 1-6 0V3zM5 7h4M15 7h4'},
+  rocket:{name:'Rocket fuel',tip:'Boost refills four times faster',i:'M13 2L5 14h6l-1 8 9-13h-6z'},
+  long:{name:'Slow burner',tip:'Chains last twice as long between bites',i:'M6 3h12M6 21h12M7 3v3l5 6 5-6V3M7 21v-3l5-6 5 6v3'},
+  guard:{name:'Bouncer',tip:'Knocks back a shot for you every 10 seconds',vs:1,i:'M12 2l8 3v6c0 5.500-4 9-8 11-4-2-8-5.500-8-11V5zM8 12l3 3 5-6'},
+  thief:{name:'Pickpocket',tip:'Your hits steal double points',vs:1,i:'M9 15a6 6 0 1 1 0-12 6 6 0 0 1 0 12zM15 9a6 6 0 1 1-6 6'},
+  storm:{name:'Storm chaser',tip:'Your vortex charges twice as fast',i:'M12 12c0-2 3-2 3 .5S11 17 8 14.500 8 5 13 5s8.500 4 8 8.500S17 22 11 21.500'},
+  quake:{name:'Heavy landing',tip:'Swallowing a building shakes others loose',i:'M1 13h5l2-7 4 13 3-10 2 4h6'},
+  life:{name:'Slippery',tip:'Escape the first two times a rival swallows you',vs:1,i:'M4 15c3-10 12-11 15-4M20 4v7h-7M4 20h9'},
+  lucky:{name:'Lucky',tip:'Power-ups last twice as long',i:'M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300l-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z'}};
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PERKS[k].i}"/></svg>`;
+const deal=(h,n)=>Object.keys(PERKS).filter(k=>!h.perks[k]&&!(S.kind==='solo'&&PERKS[k].vs)).sort(()=>Math.random()-.5).slice(0,n);
+function offer(){ // the world holds still until you choose
+  const ks=deal(me,3);if(!ks.length)return;S.pick={ks,at:performance.now()};if(me.ai)return choose(Math.random()*ks.length|0);
+  const first=me.picked===0;$('ptitle').textContent=first?'Pick your first upgrade':'Pick another upgrade';
+  $('cards').replaceChildren(...ks.map((k,i)=>{const b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');b.className='sign card';b.innerHTML=icon(k);t.textContent=PERKS[k].name;s.textContent=PERKS[k].tip;const d=document.createElement('div');d.append(t,s);b.append(d);if(!touch){const q=document.createElement('kbd');q.textContent=i+1;b.append(q)}b.onclick=()=>choose(i);return b}));
+  $('pick').hidden=false;$('msg').classList.add('off');sfx.chime([523,659,784],'triangle',.07,.09)}
+function choose(i){
+  const p=S.pick;if(!p||!me||!me.ai&&performance.now()-p.at<250)return;const k=p.ks[i];if(!k)return;
+  me.perks[k]=1;me.picked++;S.pick=null;$('pick').hidden=true;ptr.down=false;me.safe=Math.max(me.safe,1);me.glow=2;badges();if(me.ai)return;sfx.chime([659,880,1319],'square',.06,.05);if(S.count<=0)say(PERKS[k].name,PERKS[k].tip,1.4)}
+function badges(){$('perks').innerHTML=me?Object.keys(me.perks).map(k=>`<li title="${PERKS[k].name}: ${PERKS[k].tip}">${icon(k)}</li>`).join(''):''}
+// never interrupt someone mid-dodge
+function due(){return me&&!S.dare&&!S.pick&&me.picked<PICKS.length&&me.lv>=PICKS[me.picked]&&(S.count>0||me.alive&&me.stun<=0&&me.vor<=0&&!incoming(me)&&!(S.clock<8&&S.kind!=='solo'))}
+const RIVAL_PERKS=['wide','reach','rocket','long','thief','storm','life','quake'];
+function arm(h){const a=RIVAL_PERKS.slice().sort(()=>Math.random()-.5);for(let n=TOUGH.perks(h.iq);n>0;n--)h.perks[a.pop()]=1}
+
+/* ───────── Mayhem twists ───────── */
+const TWISTS={
+  moon:['Moon gravity','What goes up takes its time coming down'],
+  food:['Food fight','Hold 12 meals and spit twice as fast'],
+  giants:['Giant start','Everyone begins at size 8'],
+  turbo:['Rocket day','Boost never runs out'],
+  shaky:['Shaky ground','An earthquake every 10 seconds'],
+  storm:['Vortex fever','Vortexes charge three times faster']};
+let twistWas='';
+function twist(kind){setRules(kind);$('spit').children[2].innerHTML='<i></i>'.repeat(SPIT.room)}
+function setRules(kind){ // sets the rules for this match and undoes the last one's
+  GRAV=30;SPIT.room=5;SPIT.cool=.28;S.twist='';S.quakeT=10;if(kind!=='mayhem')return;
+  const t=pick2(Object.keys(TWISTS).filter(k=>k!==twistWas));S.twist=twistWas=t;if(t==='moon')GRAV=9;if(t==='food'){SPIT.room=12;SPIT.cool=.13}}
+function stepTwist(dt){
+  if(S.twist==='turbo')for(const h of holes)h.boost=1;
+  if(S.twist==='shaky'&&(S.quakeT-=dt)<0){S.quakeT=10;for(const h of holes)if(h.alive&&(h===me||close(h)))shock(h.x,h.z,15+h.r*1.6,9,Math.max(2.6,h.r*FIT));sfx.crumble(1.2);S.shake=Math.max(S.shake,1.6);buzz(90)}}

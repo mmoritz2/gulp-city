@@ -1,0 +1,89 @@
+/* Tuning. Change these to change how the game feels. */
+const N=6, PITCH=40, HALF=N*PITCH/2, SHORE=140, LIMIT=136;             // city grid, in metres
+const RADII =[1.1,1.5, 2, 2.6,3.3,4.1, 5,  6, 7.2, 8.6,10.2, 12,  14, 16.5];  // hole radius at each size
+const GROWTH=[0,   8, 24, 55,110,200,340,560, 900,1400,2150,3300,5000,8000]; // food needed for each size
+const FIT=.95;                 // things with `need` under radius * FIT are helped down; bigger ones are left to the physics
+const BIGGER=1.12;             // how much wider a hole must be to swallow another hole
+const MATCH=120, MAYHEM=90;    // seconds in a battle, and in Mayhem
+const RUSH=20;                 // final seconds that count double
+const REGROW=[24,16];          // battles: eaten things return after base + random seconds
+const speedOf=r=>10.5+r*.75;
+const BOOST={speed:1.75,drain:.62,refill:.05,perFood:.012}; // boost tank runs 0..1
+
+// Eat quickly to build a chain. Each step is [things in a row, score multiplier, seconds allowed between bites, shout]
+const CHAIN=[[0,1,1.7,''],[10,2,1.5,'Peckish'],[25,3,1.3,'Hungry'],[50,4,1.15,'Ravenous'],[100,5,1,'Bottomless']];
+
+const SPIT={room:5,cool:.28,speed:34,range:34};  // how many meals you can hold ready, seconds between shots, metres a second, reach
+// Your big move. Eating charges it, then it drags in everything within reach, including things `bite` times too big for you.
+const VORTEX={secs:3.2,warn:.9,reach:r=>13+r*1.9,bite:1.35,level:.97,drag:15,perFood:.0085,perHit:.1};
+const PICKS=[0,5,9];                             // you choose an upgrade at the start, then at these sizes
+const LIZARD={need:11,least:2.2};                // she shrinks from `need` to `least` as you hit her
+// What happens when. Battles and Mayhem count seconds left, the others count seconds played. A, B and C are drawn at random.
+const PLAN={battle:[[104,'A'],[86,'truck'],[68,'B'],[48,'lizard'],[30,'C']],
+  mayhem:[[84,'A'],[74,'truck'],[64,'B'],[52,'lizard'],[40,'C'],[28,'A'],[14,'B']],
+  knockout:[[13,'A'],[37,'B'],[61,'C']],
+  solo:[[30,'A'],[70,'B'],[110,'lizard'],[150,'C'],[200,'A'],[250,'B'],[300,'C'],[350,'A']]};
+
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2, lerp=(a,b,u)=>a+(b-a)*u;
+// The ladder. Win to go up one, win by double to go up two, finish in the last two to go down one.
+const RANKS=['Drain','Pothole','Manhole','Ditch','Quarry','Crater','Sinkhole','Canyon','Abyss','Black Hole'];
+const TILT={battle:0,mayhem:.75,knockout:-1};    // rungs added in each mode, because some are naturally easier
+// How good rivals are, from u=0 on the bottom rung to u=1 at the top
+const TOUGH={
+  pace:u=>[lerp(.62,.9,u),lerp(.82,1.06,u)],   // slowest and quickest rival, as a share of your top speed
+  think:u=>[lerp(.45,.1,u),lerp(.6,.12,u)],    // seconds between decisions: base + random extra
+  hunt:u=>.2+u*.6,                             // chance per decision of chasing a smaller hole
+  shoot:u=>lerp(8,2.2,u),                      // seconds between one rival's shots
+  aimed:u=>lerp(7,1.7,u),                      // least time between shots at you, from all of them together
+  miss:u=>lerp(7,1,u),                         // how far off they aim, in metres
+  swat:u=>.04+u*.36,                           // chance of knocking your shot back at you
+  feed:u=>lerp(1,1.45,Math.max(0,u-.3)/.7),    // from the middle rungs up, each meal is worth this much more to them
+  perks:u=>Math.round(u*2.6),                  // upgrades they start with
+  vortex:u=>lerp(.3,.65,u),                    // how fast their vortex charges next to yours
+  chain:u=>Math.round(lerp(3,5,u))};           // highest chain multiplier they can earn
+const RIVAL_SIGHT=r=>16+r*3;   // how far a rival can spot food
+// Everyone has a habit: how keen they are on hunting, spitting and power-ups
+const RIVALS=[['Pothole Pete','#ffd21f',{hunt:.7,spit:.7,grab:.7}],['Miss Chasm','#ff5fa2',{hunt:.6,spit:2,grab:.8}],['Void Floyd','#9b6bff',{hunt:1.8,spit:.8,grab:.8}],['Drain Brain','#39d0c0',{hunt:.7,spit:.9,grab:2.2}],
+  ['Doughnut Dan','#ff9d5c',{hunt:.5,spit:.6,grab:.7}],['Sinkerella','#7fd4ff',{hunt:1.1,spit:1.4,grab:1.2}],['Hungry Gary','#a7e05a',{hunt:1.4,spit:1.1,grab:1}]];
+const KNOCK={first:20,round:12,level:.78};     // seconds before the first knockout, seconds after that, and how far everyone is topped up towards the biggest
+const RIMS=['#ff3d2e','#ffd21f','#2fc7ff','#ff5fa2','#7be04b','#ffffff'];
+
+// Hole insides, unlocked with stars from finishing goals
+const SKINS=[['Sinkhole',0],['Lava',2],['Whirlpool',5],['Deep space',9],['Treasure',14],['Monster',20]];
+
+const POWERS={
+  magnet:{name:'Magnet',secs:8,color:'#ff4438',tip:'Everything nearby slides in'},
+  turbo:{name:'Turbo',secs:7,color:'#ffd21f',tip:'Free boost, no waiting'},
+  mega:{name:'Mega',secs:8,color:'#58e07a',tip:'Two sizes bigger'},
+  freeze:{name:'Freeze',secs:6,color:'#7fdcff',tip:'Rivals stuck in place'},
+  quake:{name:'Quake',secs:0,color:'#ff8a2b',tip:'Everything falls over'}};
+
+// Three of these are picked for each match. `v` reads progress, `n` is the target.
+const GOALS=[
+  {t:'Eat 6 taxis',n:6,v:m=>m.ate.taxi||0},
+  {t:'Eat 35 people',n:35,v:m=>m.ate.person||0},
+  {t:'Eat 30 cars',n:30,v:m=>m.ate.car||0},
+  {t:'Eat 3 buses',n:3,v:m=>m.ate.bus||0},
+  {t:'Eat 6 houses',n:6,v:m=>(m.ate.house||0)+(m.ate.villa||0)},
+  {t:'Eat a skyscraper',n:1,v:m=>m.ate.tower||0},
+  {t:'Eat a doughnut shop',n:1,has:'donut',v:m=>m.ate.donut||0},
+  {t:'Blow up a tanker',n:1,v:m=>(m.ate.tanker||0)+(m.ate.station||0)},
+  {t:'Chain 100 in a row',n:100,v:m=>m.bestChain},
+  {t:'Reach size 10',n:10,v:m=>m.lv+1},
+  {t:'Eat 40 trees',n:40,v:m=>['tree','pine','palm','xmas','bigtree'].reduce((n,k)=>n+(m.ate[k]||0),0)},
+  {t:'Grab 4 power-ups',n:4,v:m=>m.powers},
+  {t:'Swallow 2 rivals',n:2,v:m=>m.holes,battle:1},
+  {t:'Hit rivals 4 times',n:4,v:m=>m.hits,battle:1},
+  {t:'Knock back 2 shots',n:2,v:m=>m.swats,battle:1},
+  {t:'Snatch 3 hats',n:3,v:m=>m.snatched,battle:1},
+  {t:'Wear 4 hats at once',n:4,v:m=>m.topHats,battle:1},
+  {t:'Eat 8 snowmen',n:8,has:'snowman',v:m=>m.ate.snowman||0},
+  {t:'Eat 15 presents',n:15,v:m=>m.ate.gift||0,ev:'sleigh'},
+  {t:'Use 3 vortexes',n:3,v:m=>m.vors},
+  {t:'Shoot down the UFO',n:1,v:m=>m.downed,ev:'ufo'},
+  {t:'Eat 5 train cars',n:5,v:m=>(m.ate.wagon||0)+(m.ate.loco||0),ev:'train'},
+  {t:'Eat the giant lizard',n:1,v:m=>m.ate.lizard||0,ev:'lizard'},
+  {t:'Eat 15 rubber ducks',n:15,v:m=>m.ate.duck||0,ev:'ducks'},
+  {t:'Eat 4 meteors',n:4,v:m=>m.ate.meteor||0,ev:'meteors'},
+  {t:'Catch the gold truck',n:1,v:m=>m.ate.gold||0,ev:'truck'}];
+
