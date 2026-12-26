@@ -136,14 +136,14 @@ function shareRoom(){if(!net.host)return;net.room=roomNow();const all=net.links.
 const linkTo=code=>(/^(localhost|127\.|\[)/.test(location.hostname)||!location.protocol.startsWith('http')?SITE:location.origin+location.pathname)+'#'+code;
 function showParty(){
   const inRoom=net.on,wait=!!net.busy;if(net.host)net.room=roomNow();const r=net.room;
-  $('pout').hidden=inRoom||wait;$('pout').classList.toggle('asked',!!net.asked);$('pin').hidden=!inRoom;$('pstat').textContent=net.busy||net.note;$('pstat').hidden=!$('pstat').textContent;$('pback').firstChild.textContent=inRoom?'Leave':wait?'Cancel':'Back';$('pname').disabled=wait;$('pname').parentNode.hidden=inRoom;if(!inRoom||!r)return;
+  $('pout').hidden=inRoom||wait;$('pout').classList.toggle('asked',!!net.asked);$('pcode').previousSibling.textContent=net.asked?'Room code':'Or join with a code';$('pin').hidden=!inRoom;$('pstat').textContent=net.busy||net.note;$('pstat').hidden=!$('pstat').textContent;$('pback').firstChild.textContent=inRoom?'Leave':wait?'Cancel':'Back';$('pname').disabled=wait;$('pname').parentNode.hidden=inRoom;if(!inRoom||!r)return;
   $('pcodeb').textContent=net.code;$('pset').hidden=$('pgo').hidden=!net.host;$('pkind').value=net.kind;$('pbots').value=net.bots;const alone=r.who.length<2,tm=r.kind==='teams';
   $('pgo').disabled=net.host&&net.bots==='none'&&alone;
   $('plist').replaceChildren(...r.who.map((p,i)=>{const li=document.createElement('li'),s=document.createElement('span');s.textContent=p.name+(net.host&&!i||net.guest&&i===r.you?' (you)':i?'':' (host)');li.style.setProperty('--c',tm?TEAMS[p.side].c:p.color);li.append(s);
     if(tm){const b=document.createElement('button'),mine=net.host||i===r.you;b.textContent=TEAMS[p.side].name;b.disabled=!mine;b.onclick=()=>{const to=3-p.side;if(net.guest){send(net.line,{side:to});return}if(i)net.links.filter(l=>l.look)[i-1].side=to;else net.side=to;shareRoom()};li.append(b)}
     if(net.host&&i){const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>drop(net.links.filter(l=>l.look)[i-1],'out');li.append(b)}return li}));
   $('pwait').textContent=net.guest?r.on?'A match is on. You are in the next one.':`${PLAYS[r.kind]}. Waiting for the host to start.`:alone?net.bots==='none'?'Send the link to a friend, or add computer holes.':'Send the link to your friends. They can also join after you start.':`${r.who.length} players in the room.`}
-function openParty(){audio();S.from='party';panel('party');$('pname').value=$('name').value;showParty();$('party').querySelector(net.on?'#pgo':'#popen').focus()}
+function openParty(){audio();S.from='party';panel('party');$('pname').value=calledYou()?'':$('name').value;showParty();$('party').querySelector(net.on?'#pgo':'#popen').focus()}
 $('partyb').onclick=openParty;$('pback').onclick=()=>{if(net.on||net.busy){hangUp();return}net.note='';net.asked=false;if(location.hash)history.replaceState(null,'',location.pathname+location.search);panel('menu');$('partyb').focus()};
 $('popen').onclick=()=>{audio();openRoom()};$('pjoin').onsubmit=e=>{e.preventDefault();audio();$('pcode').blur();joinRoom($('pcode').value)};
 $('pcode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5)});
@@ -154,5 +154,5 @@ $('pshare').onclick=async()=>{const url=linkTo(net.code),b=$('pshare').firstChil
 if(touch&&navigator.share)$('pshare').firstChild.textContent='Send link';
 function leaveMatch(){if(net.guest){hangUp();return}for(const l of net.links){l.hole=null;send(l,{lobby:1})}S.panel='party';toMenu();shareRoom()}
 // opened from a friend's link
-function fromLink(){const m=/^#([a-z]{5})$/i.exec(location.hash);if(!m||net.on||net.busy||window.missing)return;S.from='party';panel('party');$('pname').value=$('name').value;$('pcode').value=m[1].toUpperCase();net.asked=true;net.note='You have been invited to a room. Pick a name and press Join.';showParty();$('pjbtn').focus()}
+function fromLink(){const m=/^#([a-z]{5})$/i.exec(location.hash);if(!m||net.on||net.busy||window.missing)return;S.from='party';panel('party');$('pname').value=calledYou()?'':$('name').value;$('pcode').value=m[1].toUpperCase();net.asked=true;net.note='You have been invited to a room. Pick a name and press Join.';showParty();$('pjbtn').focus()}
 addEventListener('hashchange',fromLink);

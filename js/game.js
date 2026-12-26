@@ -103,7 +103,8 @@ function lineUp(kind,dare){
 // no two holes get the same colour, and whoever is first in the list keeps theirs
 const MORE_RIMS=[...RIMS,'#ff9d5c','#9b6bff','#39d0c0','#c8ff5a','#e8c07a','#5affc8','#8fa3ff'];
 function spread(l){const used=new Set;for(const p of l){if(used.has(p.color))p.color=MORE_RIMS.find(c=>!used.has(c));used.add(p.color)}return l}
-const myLook=()=>({name:$('name').value.trim()||'You',color:document.querySelector('[name=rim]:checked')?.value||RIMS[0],skin:+(document.querySelector('[name=skin]:checked')?.value||0),hat:HATS[clamp(+store.get('hat',0)||0,0,HATS.length-1)][2]});
+const calledYou=()=>['','You'].includes($('name').value.trim()); // fine alone, no use to anyone else
+const myLook=()=>({name:!calledYou()?$('name').value.trim():net.on||net.busy?'Player':'You',color:document.querySelector('[name=rim]:checked')?.value||RIMS[0],skin:+(document.querySelector('[name=skin]:checked')?.value||0),hat:HATS[clamp(+store.get('hat',0)||0,0,HATS.length-1)][2]});
 // `from` is what the host sent, when this screen is joining someone else's match
 function start(kind,at,from){
   const menu=kind==='menu';if(at>=0)S.dareAt=at;const dare=S.dare=kind==='dare'?DARES[S.dareAt]:null,pickSky=dare?dare.sky:$('sky').value;clearHoles();loose=[];

@@ -63,7 +63,7 @@ function struck(h,a,o,rally){
   a.struckN++;a.stun=mine?.6:lerp(1.4,.65,a.iq)*(h.human?1:.6)+n*.08;a.safe=mine?2.8:a.stun+lerp(.5,2,a.iq);a.score-=take;a.mass*=mine?.96:lerp(.93,.97,a.iq);a.lv=levelOf(a.mass);a.chain=mine?a.chain>>1:0;h.score+=take;h.hits++;charge(h,VORTEX.perHit);
   sparks(a.x,1,a.z,26,a.color,1.1);sparks(a.x,1.5,a.z,10,'#ffffff',.9);
   if(o.k==='meteor'){vanish(o,9);S.booms.push({h:{x:a.x,z:a.z,r:a.r},t:0,p:1,by:h})}
-  if(mine){a.ouch=1;if(!h.human)talk(h,pick2(['Bullseye!','Ha!','Got one!','Too easy']),1.8);tell(a,()=>{say('Ouch!',`${h.name} knocked ${num(take)} points out of you`,1.3);sfx.bonk();tone(260,70,.4,'sawtooth',.12);buzz(90);shake(1)})}
+  if(mine){a.ouch=1;if(!h.human)talk(h,pick2(['Bullseye!','Ha!','Got one!','Too easy']),1.8);tell(a,()=>{say('Ouch!',take?`${h.name} knocked ${num(take)} point${take===1?'':'s'} out of you`:`${h.name} got you`,1.3);sfx.bonk();tone(260,70,.4,'sawtooth',.12);buzz(90);shake(1)})}
   else talk(a,pick2(['Ow!','Rude!','My points!','Hey!','Who did that?']),1.5);
   tell(h,()=>{pop(`${rally?'Rally hit':'Hit'}! +${num(take)}`,a.x,a.z+a.r+2.5,1);sfx.bonk();buzz(40);shake(.5)})}
 function talk(h,t,s=1.3){h.words=t;h.talkT=s;cast('talk',h.i,t,r2(s))}
