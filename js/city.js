@@ -14,8 +14,8 @@ const colorOf=(()=>{const m=new Map();return c=>{let v=m.get(c);if(!v){const k=n
 const SNOWED={palm:'xmas',pine:'xmas',shade:'snowman',castle:'gift',flowers:'gift',fountain:'bigtree'}; // what turns into what on a snow day
 function add(k,x,z,ry=0,c='#ffffff',s=1,sy=1){
   if(sky.snow)k=SNOWED[k]||k;
-  const d=KIND[k],o={k,d,x,y:d.h*s*sy/2,z,q:[0,Math.sin(ry/2),0,Math.cos(ry/2)],c:colorOf(c),s,sy,seed:rnd(),ph:0,amp:0,st:0,gr:1,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,
-    hole:null,mv:null,home:null,paid:0,extra:0,held:0,used:0,moved:0,rest:0,shot:null,hot:0,back:0,nap:0,calm:0,fitT:0,slick:1,x0:x,z0:z,ry0:ry,lamp:-1,m:new Float32Array(16)};
+  const d=KIND[k],o={id:objs.length,k,d,x,y:d.h*s*sy/2,z,q:[0,Math.sin(ry/2),0,Math.cos(ry/2)],c:colorOf(c),s,sy,seed:rnd(),ph:0,amp:0,st:0,gr:1,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,
+    hole:null,mv:null,home:null,paid:0,extra:0,held:0,used:0,moved:0,rest:0,sent:0,fresh:0,shot:null,hot:0,back:0,nap:0,calm:0,fitT:0,slick:1,x0:x,z0:z,ry0:ry,lamp:-1,m:new Float32Array(16)};
   o.m[15]=1;objs.push(o);return o}
 const pr=new Float64Array(9);
 function pose(o,jx=0,jz=0){
@@ -155,7 +155,7 @@ function unhook(o){const m=o.mv;if(!m)return;o.mv=null;
 function bring(k,x,z,ry=0,c='#ffffff',s=1){
   const d=KIND[k];let o=d.list.find(o=>o.extra&&o.st===3&&!o.held);
   if(!o){if(!d.mesh||d.list.length>=d.mesh.instanceMatrix.count)return null;o=add(k,x,z,ry,c,s);d.list.push(o)}
-  Object.assign(o,{extra:1,st:0,x,z,y:d.h*s/2,s,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,hole:null,mv:null,paid:0,used:0,moved:0,rest:S.t,shot:null,hot:0,gr:1,fitT:0,calm:0,slick:1,amp:0,ph:0});face(o,ry);pose(o);return o}
+  Object.assign(o,{extra:1,fresh:1,st:0,x,z,y:d.h*s/2,s,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,hole:null,mv:null,paid:0,used:0,moved:0,rest:S.t,shot:null,hot:0,gr:1,fitT:0,calm:0,slick:1,amp:0,ph:0});face(o,ry);pose(o);return o}
 // put an eaten thing back where it started, once no hole is nearby
 function regrow(o,t,holes){
   if(o.extra)return;const m=o.home;let s=0;

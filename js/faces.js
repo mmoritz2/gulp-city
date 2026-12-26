@@ -20,7 +20,7 @@ function faces(dt){
     h.full-=dt;if((h.blink-=dt)<-.13)h.blink=R1(1.6,5);const want=h.blink<0?1.4:h.full>0&&!scared?.55:h.stun>0?-.15:froze?.2:scared?-1.5:cross?-.42:-.85;
     h.lid+=(want-h.lid)*(1-Math.exp(-26*dt));h.slant+=((cross?.42:scared?-.2:h.stun>0?.15:0)-h.slant)*(1-Math.exp(-12*dt));
     const size=h.r*(scared?.225:.19)*(1+h.bite*.12)+.05,jx=scared&&!calm?Math.sin(S.t*61+h.i)*.02*h.r:0;
-    for(const s of [-1,1]){const a=s*.27,ox=Math.sin(a)*h.r*1.02,oz=-Math.cos(a)*h.r*1.02;fp.set(h.x+ox*cy+oz*sy+jx,size*.62,h.z-ox*sy+oz*cy);fs.setScalar(size);
+    for(const s of [-1,1]){const a=s*.27,ox=Math.sin(a)*h.r*1.02,oz=-Math.cos(a)*h.r*1.02;fp.set(h.x+ox*cy+oz*sy+jx,size*.62+Math.sin(h.hop*Math.PI)*h.r*.5,h.z-ox*sy+oz*cy);fs.setScalar(size);
       eyeMesh.setMatrixAt(n,fm.compose(fp,fq.setFromEuler(fe.set(-gy*.62,gx*.66,0)).premultiply(camera.quaternion),fs));
       lidMesh.setMatrixAt(n,fm.compose(fp,fq.setFromEuler(fe.set(h.lid,0,s*h.slant,'ZXY')).premultiply(camera.quaternion),fs));
       lidMesh.setColorAt(n++,fc.set(h.color).multiplyScalar(.8))}}

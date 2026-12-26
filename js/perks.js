@@ -9,29 +9,38 @@ const discMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,bl
     float arm=pow(.5+.5*sin(s*3.),3.),n=fb(vec2(cos(s)*2.2+d*3.+uT*2.,sin(s)*2.2+d*3.)),rim=smoothstep(.1,.0,u);
     float g=(arm*.75+.25)*smoothstep(.25,.75,n)*pow(1.-u,1.3)*1.5+rim*1.6;gl_FragColor=vec4(mix(c,vec3(1.),rim*.4+arm*n*.25)*g*k*2.,1.);}`});
 const discs=Array.from({length:4},()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.02,1,96,1).rotateX(-Math.PI/2),discMat());m.visible=false;m.renderOrder=2;m.frustumCulled=false;scene.add(m);return m});
-function charge(h,n){if(S.kind==='menu'||h.vor>0)return;const was=h.charge;h.charge=Math.min(1,was+n*(h.perks.storm?2:1)*(S.twist==='storm'?3:1)*(h===me?1:TOUGH.vortex(h.iq)));
-  if(h===me&&was<1&&h.charge>=1){sfx.chime([440,554,659,880],'sine',.06,.1);const n=+store.get('vortexed',0);if(n<3)say('Vortex ready',touch?'Tap Vortex to drag everything in':'Press Q to drag everything in',2)}}
+function charge(h,n){if(S.kind==='menu'||h.vor>0)return;const was=h.charge;h.charge=Math.min(1,was+n*(h.perks.storm?2:1)*(S.twist==='storm'?3:1)*(h.human?1:TOUGH.vortex(h.iq)));
+  if(was<1&&h.charge>=1)tell(h,()=>{sfx.chime([440,554,659,880],'sine',.06,.1);hint('vortex')})}
 function vortex(h){
-  if(!h.alive||S.count>0||S.pick||h.stun>0||h.vor>0)return;if(h.charge<1){if(h===me)tone(160,110,.09,'square',.04);return}
+  if(!h.alive||S.count>0||S.pick||h.stun>0||h.vor>0)return;if(h.charge<1){tell(h,()=>tone(160,110,.09,'square',.04));return}
   h.charge=0;h.vors++;h.glow=3;
-  if(h===me){h.vor=VORTEX.secs;store.set('vortexed',+store.get('vortexed',0)+1);sfx.vortex();buzz(160);S.shake=Math.max(S.shake,1.1);if(!calm)S.slow=.3;say('Vortex!','',.8)}
-  else{h.vor=VORTEX.secs+VORTEX.warn;talk(h,pick2(['Come here!','Dinner time','Open wide']),2);if(close(h)){sfx.warn();if(me.r<h.r*1.05&&dist(h,me)<VORTEX.reach(h.r)+8)say('Vortex!',`${h.name} is pulling you in. Boost away.`,1.6)}}}
+  if(h.human){h.vor=VORTEX.secs;slowmo(.3);tell(h,()=>{learn('vortexed');sfx.vortex();buzz(160);shake(1.1);say('Vortex!','',.8)})}
+  else{h.vor=VORTEX.secs+VORTEX.warn;talk(h,pick2(['Come here!','Dinner time','Open wide']),2)}
+  nearby(h,()=>{if(!foes(me,h))return;sfx.warn();if(me.r<h.r*1.05&&dist(h,me)<VORTEX.reach(h.r)+8)say('Vortex!',`${h.name} is pulling you in. Boost away.`,1.6)})}
 // a rival saves it for a crowd, or for someone small enough to swallow
 function tempted(h,dt){
   if(h.charge<1||(h.aimV-=dt)>0)return;h.aimV=.6;const R=VORTEX.reach(h.r);let v=0;
-  for(const q of holes)if(q!==h&&q.alive&&h.r>q.r*VORTEX.level&&dist(q,h)<h.r+R*.55)v+=q===me?S.vorT>0?0:6:4;
+  for(const q of holes)if(foes(q,h)&&q.alive&&h.r>q.r*VORTEX.level&&dist(q,h)<h.r+R*.55)v+=q.human?S.vorT>0?0:6:4;
   for(const o of objs)if(o.st===0&&o.d.need<h.r*FIT*VORTEX.bite&&Math.abs(o.x-h.x)<R*.7&&Math.abs(o.z-h.z)<R*.7)v+=o.d.need*.12;
-  if(v>lerp(9,5,h.iq)){vortex(h);h.aimV=4;if(dist(h,me)<R+20)S.vorT=lerp(26,11,h.iq)}}
+  if(v>lerp(9,5,h.iq)){vortex(h);h.aimV=4;if(dist(h,closest(h))<R+20)S.vorT=lerp(26,11,h.iq)}}
 let whirl=[]; // holes with a vortex running
 function stepVortex(dt){
-  S.vorT-=dt;whirl=[];let i=0;
-  for(const h of holes){h.px=h.pz=0;if(!h.alive)h.vor=0;if(h.vor<=0)continue;const warm=h.vor>VORTEX.secs,was=h.vor;h.vor=Math.max(0,h.vor-dt);
-    const R=VORTEX.reach(h.r)+h.r,m=discs[i++];if(m){const u=m.material.uniforms;m.visible=true;m.position.set(h.x,.09,h.z);m.scale.setScalar(R);u.c.value.set(h.color);u.hole.value=h.r/R;u.k.value=warm?.35+.3*Math.sin(S.t*22):Math.min(1,h.vor*1.6)}
-    if(warm)continue;if(was>VORTEX.secs&&close(h))sfx.vortex();whirl.push(h);h.glow=Math.max(h.glow,1.4);
-    if(close(h)){S.shake=Math.max(S.shake,h===me?.45:.25);for(let n=0;n<2;n++)if(Math.random()<dt*50){const a=R1(0,TAU),q=R*R1(.6,1);puff({x:h.x+Math.cos(a)*q,z:h.z+Math.sin(a)*q,y:R1(.3,2),vx:-Math.cos(a)*q*1.3-Math.sin(a)*q*.9,vz:-Math.sin(a)*q*1.3+Math.cos(a)*q*.9,drag:.3,s0:1.4,s1:.4,a:.4,c:lin(DUST).map(v=>v*.8),life:.7})}}
-    let n=0;const lim=maw(h);for(const o of objs)if(o.st===0&&o.gr===1&&o.d.need<lim&&loose.length<150&&n<7&&dist(o,h)<R*(1.05-h.vor/VORTEX.secs*.5)){n++;loosen(o)}}
-  for(;i<discs.length;i++)discs[i].visible=false;
-  for(const h of whirl)for(const q of holes)if(q!==h&&q.alive&&!(q.safe>0&&q===me&&q.perks.life)){const dx=h.x-q.x,dz=h.z-q.z,D=Math.hypot(dx,dz)||1,R=VORTEX.reach(h.r)+h.r;if(D>R)continue;const f=VORTEX.drag*(1.1-D/R)*clamp(h.r/q.r,.25,1.25);q.px+=dx/D*f-dz/D*f*.35;q.pz+=dz/D*f+dx/D*f*.35}}
+  S.vorT-=dt;whirl=[];
+  for(const h of holes){if(!h.alive)h.vor=0;if(h.vor<=0)continue;const warm=h.vor>VORTEX.secs;h.vor=Math.max(0,h.vor-dt);
+    if(warm){if(h.vor<=VORTEX.secs)nearby(h,()=>sfx.vortex());continue}
+    whirl.push(h);h.glow=Math.max(h.glow,1.4);const R=VORTEX.reach(h.r)+h.r,lim=maw(h);
+    let n=0;for(const o of objs)if(o.st===0&&o.gr===1&&o.d.need<lim&&loose.length<150&&n<7&&dist(o,h)<R*(1.05-h.vor/VORTEX.secs*.5)){n++;loosen(o)}}
+  for(const q of holes)drag(q);showVortex(dt)}
+// how hard the vortexes around it are pulling on a hole
+function drag(q){
+  q.px=q.pz=0;if(!q.alive||q.safe>0&&q.human&&q.perks.life)return;
+  for(const h of holes)if(foes(h,q)&&spinning(h)){const dx=h.x-q.x,dz=h.z-q.z,D=Math.hypot(dx,dz)||1,R=VORTEX.reach(h.r)+h.r;if(D>R)continue;const f=VORTEX.drag*(1.1-D/R)*clamp(h.r/q.r,.25,1.25);q.px+=dx/D*f-dz/D*f*.35;q.pz+=dz/D*f+dx/D*f*.35}}
+function showVortex(dt){
+  let i=0;for(const h of holes){if(!h.alive||h.vor<=0)continue;const warm=h.vor>VORTEX.secs,R=VORTEX.reach(h.r)+h.r,m=discs[i++];
+    if(m){const u=m.material.uniforms;m.visible=true;m.position.set(h.x,.09,h.z);m.scale.setScalar(R);u.c.value.set(h.color);u.hole.value=h.r/R;u.k.value=warm?.35+.3*Math.sin(S.t*22):Math.min(1,h.vor*1.6)}
+    if(warm||!seat||h!==seat&&dist(h,seat)>48)continue;S.shake=Math.max(S.shake,h===seat?.45:.25);
+    for(let n=0;n<2;n++)if(Math.random()<dt*50){const a=R1(0,TAU),q=R*R1(.6,1);puff({x:h.x+Math.cos(a)*q,z:h.z+Math.sin(a)*q,y:R1(.3,2),vx:-Math.cos(a)*q*1.3-Math.sin(a)*q*.9,vz:-Math.sin(a)*q*1.3+Math.cos(a)*q*.9,drag:.3,s0:1.4,s1:.4,a:.4,c:lin(DUST).map(v=>v*.8),life:.7})}}
+  for(;i<discs.length;i++)discs[i].visible=false}
 // fling a loose thing round and in; it lifts off the street until it is over the hole
 function swirl(o,dt){
   for(const h of whirl){const dx=h.x-o.x,dz=h.z-o.z,D=Math.hypot(dx,dz)||1,R=VORTEX.reach(h.r)+h.r;if(D>R||o.d.need>maw(h)||o.shot&&o.shot.h===h)continue;
@@ -54,17 +63,25 @@ const PERKS={
   lucky:{name:'Lucky',tip:'Power-ups last twice as long',i:'M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300l-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z'}};
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PERKS[k].i}"/></svg>`;
 const deal=(h,n)=>Object.keys(PERKS).filter(k=>!h.perks[k]&&!(S.kind==='solo'&&PERKS[k].vs)).sort(()=>Math.random()-.5).slice(0,n);
-function offer(){ // the world holds still until you choose
-  const ks=deal(me,3);if(!ks.length)return;S.pick={ks,at:performance.now()};if(me.ai)return choose(Math.random()*ks.length|0);
-  const first=me.picked===0;$('ptitle').textContent=first?'Pick your first upgrade':'Pick another upgrade';
+const PICK_SECS=12; // online the match can't wait, so an upgrade nobody chooses is chosen for them
+// alone, the world holds still until you choose; online the cards sit at the side while you play on
+function offer(h){
+  const ks=deal(h,3);if(!ks.length){h.picked=PICKS.length;return}if(h.ai){grant(h,pick2(ks));return}
+  const secs=net.on?S.count>1?S.count:PICK_SECS:0;h.offer={ks,t:S.t+secs};if(!net.on)S.pick=h.offer;tell(h,()=>cards(ks,h.picked===0,secs))}
+function cards(ks,first,secs){
+  if(sink){sink.push(['cards',ks,first,r2(secs)]);return}S.cards={ks,at:performance.now()};$('ptitle').textContent=first?'Pick your first upgrade':'Pick another upgrade';
   $('cards').replaceChildren(...ks.map((k,i)=>{const b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');b.className='sign card';b.innerHTML=icon(k);t.textContent=PERKS[k].name;s.textContent=PERKS[k].tip;const d=document.createElement('div');d.append(t,s);b.append(d);if(!touch){const q=document.createElement('kbd');q.textContent=i+1;b.append(q)}b.onclick=()=>choose(i);return b}));
-  $('pick').hidden=false;$('msg').classList.add('off');sfx.chime([523,659,784],'triangle',.07,.09)}
-function choose(i){
-  const p=S.pick;if(!p||!me||!me.ai&&performance.now()-p.at<250)return;const k=p.ks[i];if(!k)return;
-  me.perks[k]=1;me.picked++;S.pick=null;$('pick').hidden=true;ptr.down=false;me.safe=Math.max(me.safe,1);me.glow=2;badges();if(me.ai)return;sfx.chime([659,880,1319],'square',.06,.05);if(S.count<=0)say(PERKS[k].name,PERKS[k].tip,1.4)}
+  $('pick').classList.toggle('live',secs>0&&!first);$('ptime').hidden=!secs;$('ptime').style.setProperty('--s',secs+'s');$('pick').hidden=false;if(!secs)$('msg').classList.add('off');sfx.chime([523,659,784],'triangle',.07,.09)}
+function noCards(){S.cards=null;$('pick').hidden=true}
+function choose(i){const p=S.cards;if(!p||performance.now()-p.at<250||!p.ks[i])return;noCards();ptr.down=false;if(net.guest)act('pick',i);else grant(seat,p.ks[i])}
+function grant(h,k){
+  h.perks[k]=1;h.picked++;h.offer=null;if(h===seat)S.pick=null;h.safe=Math.max(h.safe,1);h.glow=2;if(h.ai){if(h===seat)badges();return}
+  tell(h,()=>{gained(k);sfx.chime([659,880,1319],'square',.06,.05);if(S.count<=0)say(PERKS[k].name,PERKS[k].tip,1.4)})}
+function gained(k){if(sink){sink.push(['gained',k]);return}me.perks[k]=1;noCards();badges()}
+function stepOffers(){for(const h of holes)if(h.human){if(due(h))offer(h);else if(net.on&&h.offer&&S.t>h.offer.t)grant(h,h.offer.ks[0])}}
 function badges(){$('perks').innerHTML=me?Object.keys(me.perks).map(k=>`<li title="${PERKS[k].name}: ${PERKS[k].tip}">${icon(k)}</li>`).join(''):''}
 // never interrupt someone mid-dodge
-function due(){return me&&!S.dare&&!S.pick&&me.picked<PICKS.length&&me.lv>=PICKS[me.picked]&&(S.count>0||me.alive&&me.stun<=0&&me.vor<=0&&!incoming(me)&&!(S.clock<8&&S.kind!=='solo'))}
+function due(h){return!S.dare&&!h.offer&&h.picked<PICKS.length&&h.lv>=PICKS[h.picked]&&(S.count>0||h.alive&&h.stun<=0&&h.vor<=0&&!incoming(h)&&!(S.clock<8&&S.kind!=='solo'))}
 const RIVAL_PERKS=['wide','reach','rocket','long','thief','storm','life','quake'];
 function arm(h){const a=RIVAL_PERKS.slice().sort(()=>Math.random()-.5);for(let n=TOUGH.perks(h.iq);n>0;n--)h.perks[a.pop()]=1}
 
@@ -77,10 +94,10 @@ const TWISTS={
   shaky:['Shaky ground','An earthquake every 10 seconds'],
   storm:['Vortex fever','Vortexes charge three times faster']};
 let twistWas='';
-function twist(kind){setRules(kind);$('spit').children[2].innerHTML='<i></i>'.repeat(SPIT.room)}
-function setRules(kind){ // sets the rules for this match and undoes the last one's
+function twist(kind,t){setRules(kind,t);$('spit').children[2].innerHTML='<i></i>'.repeat(SPIT.room)}
+function setRules(kind,t){ // sets the rules for this match and undoes the last one's
   GRAV=30;SPIT.room=5;SPIT.cool=.28;S.twist='';S.quakeT=10;if(kind!=='mayhem')return;
-  const t=pick2(Object.keys(TWISTS).filter(k=>k!==twistWas));S.twist=twistWas=t;if(t==='moon')GRAV=9;if(t==='food'){SPIT.room=12;SPIT.cool=.13}}
+  t=t||pick2(Object.keys(TWISTS).filter(k=>k!==twistWas));S.twist=twistWas=t;if(t==='moon')GRAV=9;if(t==='food'){SPIT.room=12;SPIT.cool=.13}}
 function stepTwist(dt){
   if(S.twist==='turbo')for(const h of holes)h.boost=1;
-  if(S.twist==='shaky'&&(S.quakeT-=dt)<0){S.quakeT=10;for(const h of holes)if(h.alive&&(h===me||close(h)))shock(h.x,h.z,15+h.r*1.6,9,Math.max(2.6,h.r*FIT));sfx.crumble(1.2);S.shake=Math.max(S.shake,1.6);buzz(90)}}
+  if(S.twist==='shaky'&&(S.quakeT-=dt)<0){S.quakeT=10;for(const h of holes)if(h.alive&&dist(h,closest(h))<48)shock(h.x,h.z,15+h.r*1.6,9,Math.max(2.6,h.r*FIT));everyone(()=>{sfx.crumble(1.2);shake(1.6);buzz(90)})}}

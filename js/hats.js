@@ -27,20 +27,20 @@ for(const k in HAT_MODELS){const m=hatMesh[k]=new THREE.InstancedMesh(weld(HAT_M
 
 const newHat=k=>({k,x:0,y:0,z:0,fly:0,fx:0,fy:0,fz:0,set:0});
 function giveHats(a,b,n){ // the top n hats fly across from b to a
-  const q=b.hats.splice(Math.max(0,b.hats.length-n));for(const t of q)Object.assign(t,{fly:1,fx:t.x,fy:t.y,fz:t.z});a.hats.push(...q);a.topHats=Math.max(a.topHats,a.hats.length);return q.length}
+  if(b.hats.length&&n)cast('hats',a.i,b.i,n);  const q=b.hats.splice(Math.max(0,b.hats.length-n));for(const t of q)Object.assign(t,{fly:1,fx:t.x,fy:t.y,fz:t.z});a.hats.push(...q);a.topHats=Math.max(a.topHats,a.hats.length);return q.length}
 const hatWord=n=>`${n} hat${n===1?'':'s'}, +${Math.round(n*HAT_PAY*100)}% points`;
 
 /* Boosting into someone you can't swallow knocks them back, and their top hat lands on you. Works on bigger holes too, if you dare. */
 function ram(){
   for(const a of holes){if(!a.alive||!a.boosting||a.ramT>S.t||a.stun>0||a.r<.6)continue;
-    for(const b of holes){if(b===a||!b.alive||b.r<.6||b.bareT>S.t||b.safe>0&&b===me||a.r>b.r*BIGGER)continue;
+    for(const b of holes){if(!foes(a,b)||!b.alive||b.r<.6||b.bareT>S.t||b.safe>0&&b.human||a.r>b.r*BIGGER)continue;
       const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1;if(d>(a.r+b.r)*.97)continue;const nx=dx/d,nz=dz/d;if((a.vx-b.vx)*nx+(a.vz-b.vz)*nz<4)continue;
-      const heavy=clamp(b.r/a.r,.6,1.6);a.vx-=nx*30*heavy;a.vz-=nz*30*heavy;b.vx+=nx*30/heavy;b.vz+=nz*30/heavy;a.stun=Math.max(a.stun,a===me?.08:.2);b.stun=Math.max(b.stun,b===me?.18:.55);a.ramT=S.t+2;b.bareT=S.t+2.5;a.bite=b.bite=1;
+      const heavy=clamp(b.r/a.r,.6,1.6);a.vx-=nx*30*heavy;a.vz-=nz*30*heavy;b.vx+=nx*30/heavy;b.vz+=nz*30/heavy;a.stun=Math.max(a.stun,a.human?.08:.2);b.stun=Math.max(b.stun,b.human?.18:.55);a.ramT=S.t+2;b.bareT=S.t+2.5;a.bite=b.bite=1;
       const got=giveHats(a,b,1);if(got)a.snatched++;charge(a,VORTEX.perHit*.6);
-      if(close(a)||close(b)){sparks((a.x+b.x)/2,1,(a.z+b.z)/2,22,'#ffffff',1.1);sfx.bonk();S.shake=Math.max(S.shake,.55)}
-      if(a===me){buzz(35);if(got){say('Hat snatched!',hatWord(me.hats.length),1.2);sfx.chime([784,1047,1319],'square',.05,.06)}else pop('Bump!',b.x,b.z);talk(b,got?pick2(['My hat!','Give it back!','Rude!']):'Oof!',1.6)}
-      else if(b===me){buzz(70);talk(a,got?pick2(['Suits me','Finders keepers','Thanks!']):'Boop!',1.8);if(got)say('Hey, my hat!',`Boost into ${a.name} to get it back`,1.6)}
-      else if(got)talk(a,pick2(['Yoink!','Mine now']),1.2);
+      const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;sparks(mx,1,mz,22,'#ffffff',1.1);heard(mx,mz,52,()=>{sfx.bonk();shake(.55)});
+      tell(a,()=>{buzz(35);if(got){say('Hat snatched!',hatWord(a.hats.length),1.2);sfx.chime([784,1047,1319],'square',.05,.06)}else pop('Bump!',b.x,b.z)});
+      tell(b,()=>{buzz(70);if(got)say('Hey, my hat!',`Boost into ${a.name} to get it back`,1.6)});
+      if(a.human){if(!b.human)talk(b,got?pick2(['My hat!','Give it back!','Rude!']):'Oof!',1.6)}else if(b.human)talk(a,got?pick2(['Suits me','Finders keepers','Thanks!']):'Boop!',1.8);else if(got)talk(a,pick2(['Yoink!','Mine now']),1.2);
       break}}}
 
 /* Draw the stacks. Each hat chases its place a little slower than the one below, so a tall pile sways when you turn. */
@@ -49,7 +49,7 @@ function stackHats(dt){
   for(const k in hatMesh)hatMesh[k].count=0;const yaw=S.cam.yaw,cy=Math.cos(yaw),sy=Math.sin(yaw),up=Math.cos(LEAN),bk=Math.sin(LEAN);
   for(const h of holes){let rise=0;h.crest=null;if(h.r<.25)continue;
     for(let i=0;i<h.hats.length;i++){
-      const q=h.hats[i],s=(h.r*.34+.1)*Math.pow(.95,i)*(1+(i===0?h.bite*.1:0)),back=h.r*1.05+rise*bk,tx=h.x-sy*back,tz=h.z-cy*back,ty=h.r*.27+rise*up;let spin_=q.k==='beanie'?S.t*3:0;
+      const q=h.hats[i],s=(h.r*.34+.1)*Math.pow(.95,i)*(1+(i===0?h.bite*.1:0)),back=h.r*1.05+rise*bk,tx=h.x-sy*back,tz=h.z-cy*back,ty=h.r*.27+rise*up+Math.sin(h.hop*Math.PI)*h.r*(.5+i*.25);let spin_=q.k==='beanie'?S.t*3:0;
       if(!q.set||q.fly<=0&&Math.hypot(tx-q.x,tz-q.z)>h.r*2+14){q.set=1;q.x=tx;q.y=ty;q.z=tz}
       if(q.fly>0){q.fly=Math.max(0,q.fly-dt*1.9);const u=1-q.fly,e=u*u*(3-2*u);q.x=lerp(q.fx,tx,e);q.z=lerp(q.fz,tz,e);q.y=lerp(q.fy,ty,e)+Math.sin(u*Math.PI)*(2.5+h.r*.6);spin_=u*TAU*2}
       else{const e=1-Math.exp(-62/(1+i*.4)*dt);q.x+=(tx-q.x)*e;q.z+=(tz-q.z)*e;q.y+=(ty-q.y)*e}

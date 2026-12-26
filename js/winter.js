@@ -18,26 +18,28 @@ const sleighMesh=new THREE.Mesh(weld([
 lit.push(sleighMesh.material);sleighMesh.castShadow=true;sleighMesh.visible=false;sleighMesh.frustumCulled=false;scene.add(sleighMesh);
 
 function sleigh(){ // in from one edge, right over your head, and out of the other
-  const a=R1(0,TAU),c=Math.cos(a),s=Math.sin(a);S.sleigh={x:me.x-c*95,z:me.z-s*95,y:30,vx:c*SLEIGH.speed,vz:s*SLEIGH.speed,ry:Math.atan2(-s,c),t:0,drop:0,hit:0};
-  say('Present drop!',touch?'Hit the sleigh with Spit for more':'Spit at the sleigh to shake more loose',2.2);sfx.bells()}
+  const a=R1(0,TAU),c=Math.cos(a),s=Math.sin(a);S.sleigh={x:me.x-c*95,z:me.z-s*95,y:30,vx:c*SLEIGH.speed,vz:s*SLEIGH.speed,ry:Math.atan2(-s,c),t:0,drop:0,hit:0,high:10+Math.min(7,me.r*.6)};
+  everyone(()=>{say('Present drop!',['Hit the sleigh with Spit for more','Spit at the sleigh to shake more loose'],2.2);sfx.bells()})}
 function dropGift(x,y,z,vx,vz){const o=bring('gift',x,z,R1(0,TAU),pick2(BRIGHT),R1(.95,1.35));if(!o)return;o.c=colorOf(pick2(BRIGHT));o.pop=1;airborne(o,y,{vx,vz,vy:R1(-2,3),wx:R1(-4,4),wy:R1(-4,4),wz:R1(-4,4)})}
 function stepSleigh(dt){
-  const q=S.sleigh;sleighMesh.visible=!!q;if(!q)return;q.t+=dt;const d=dist(q,me),high=10+Math.min(7,me.r*.6);q.x+=q.vx*dt;q.z+=q.vz*dt;q.hit=Math.max(0,q.hit-dt);
-  q.y+=(high+Math.sin(S.t*2.2)*.7-q.y)*(1-Math.exp(-1.1*dt));if(q.t>13||q.t>4&&d>130){S.sleigh=null;sleighMesh.visible=false;return}
+  const q=S.sleigh;if(!q)return;const d=dist(q,closest(q));flySleigh(q,dt);if(q.t>13||q.t>4&&d>130){S.sleigh=null;return}
+  if((q.drop-=dt)<0&&d<SLEIGH.near&&Math.abs(q.x)<LIMIT-6&&Math.abs(q.z)<LIMIT-6){q.drop=SLEIGH.gap/crowd();dropGift(q.x,q.y-1,q.z,q.vx*.35+R1(-4,4),q.vz*.35+R1(-4,4))}}
+function flySleigh(q,dt){q.t+=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.hit=Math.max(0,q.hit-dt);q.y+=(q.high+Math.sin(S.t*2.2)*.7-q.y)*(1-Math.exp(-1.1*dt))}
+function showSleigh(dt){
+  const q=S.sleigh;sleighMesh.visible=!!q;if(!q)return;const d=dist(q,seat);
   sleighMesh.position.set(q.x,q.y,q.z);sleighMesh.rotation.set(Math.sin(S.t*2.6)*.07+q.hit*Math.sin(S.t*38)*.35,q.ry,Math.sin(S.t*5.2)*.06,'YXZ');if(d<70)sfx.bells(clamp(1.2-d/70,.15,1));
-  if(Math.random()<dt*50)puff({kind:2,x:q.x+R1(-3,2),y:q.y+R1(-.4,.4),z:q.z+R1(-1,1),vy:-1.5,s0:.3,s1:.05,a:.9,c:pick2([[5,3.4,1],[4,4,4.5],[4.5,1.1,.7]]),life:1});
-  if((q.drop-=dt)<0&&d<SLEIGH.near&&Math.abs(q.x)<LIMIT-6&&Math.abs(q.z)<LIMIT-6){q.drop=SLEIGH.gap;dropGift(q.x,q.y-1,q.z,q.vx*.35+R1(-4,4),q.vz*.35+R1(-4,4))}}
+  if(Math.random()<dt*50)puff({kind:2,x:q.x+R1(-3,2),y:q.y+R1(-.4,.4),z:q.z+R1(-1,1),vy:-1.5,s0:.3,s1:.05,a:.9,c:pick2([[5,3.4,1],[4,4,4.5],[4.5,1.1,.7]]),life:1})}
 function hurtSleigh(h){const q=S.sleigh;if(q.hit>0)return;q.hit=.9;for(let i=0;i<9;i++){const a=R1(0,TAU),v=R1(3,10);dropGift(clamp(q.x+Math.cos(a)*2,-LIMIT+4,LIMIT-4),q.y,clamp(q.z+Math.sin(a)*2,-LIMIT+4,LIMIT-4),Math.cos(a)*v,Math.sin(a)*v)}
-  sparks(q.x,q.y,q.z,40,'#ffd24a',1.4);sfx.bonk();sfx.chime([1319,1175,988,784],'triangle',.06,.09);charge(h,VORTEX.perHit);if(h===me){me.hits++;buzz(40);say('Ho ho ouch!','Presents everywhere',1.3)}}
+  sparks(q.x,q.y,q.z,40,'#ffd24a',1.4);heard(q.x,q.z,80,()=>{sfx.bonk();sfx.chime([1319,1175,988,784],'triangle',.06,.09)});charge(h,VORTEX.perHit);if(h.human)h.hits++;tell(h,()=>{buzz(40);say('Ho ho ouch!','Presents everywhere',1.3)})}
 
 // presents that fell out of the sleigh hold a surprise
 function unwrap(h,o){
-  if(!o.pop)return;o.pop=0;const mine=h===me;if(Math.random()>(mine?.42:.22)){if(mine)sfx.chime([1047,1319],'triangle',.05,.06);return}
+  if(!o.pop)return;o.pop=0;const say_=t=>tell(h,()=>pop(t,h.x,h.z,1));if(Math.random()>(h.human?.42:.22)){tell(h,()=>sfx.chime([1047,1319],'triangle',.05,.06));return}
   const k=pick2(['magnet','turbo','mega','vortex','points']);sparks(h.x,1,h.z,24,'#ffd24a',1.2);
-  if(k==='vortex'){charge(h,.5);if(mine&&h.charge<1)pop('Half a vortex!',h.x,h.z,1)}
-  else if(k==='points'){const n=Math.round(30+h.mass*.03);h.score+=n;if(mine)pop(`+${n} surprise!`,h.x,h.z,1)}
-  else{h[k]=Math.max(h[k],POWERS[k].secs*.6);if(k==='turbo')h.boost=1;if(mine)pop(POWERS[k].name+'!',h.x,h.z,1)}
-  if(mine)sfx.chime([784,988,1319],'square',.05,.05)}
+  if(k==='vortex'){charge(h,.5);if(h.charge<1)say_('Half a vortex!')}
+  else if(k==='points'){const n=Math.round(30+h.mass*.03);h.score+=n;say_(`+${n} surprise!`)}
+  else{h[k]=Math.max(h[k],POWERS[k].secs*.6);if(k==='turbo')h.boost=1;say_(POWERS[k].name+'!')}
+  tell(h,()=>sfx.chime([784,988,1319],'square',.05,.05))}
 
 /* Which sky "Surprise me" gives you. The first time, you get the snow. */
 const inWinter=()=>{const m=new Date().getMonth();return m===11||m===0};

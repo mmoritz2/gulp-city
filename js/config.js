@@ -22,12 +22,13 @@ const LIZARD={need:11,least:2.2};                // she shrinks from `need` to `
 const PLAN={battle:[[104,'A'],[86,'truck'],[68,'B'],[48,'lizard'],[30,'C']],
   mayhem:[[84,'A'],[74,'truck'],[64,'B'],[52,'lizard'],[40,'C'],[28,'A'],[14,'B']],
   knockout:[[13,'A'],[37,'B'],[61,'C']],
+  teams:[[104,'A'],[86,'truck'],[68,'B'],[48,'lizard'],[30,'C']],
   solo:[[30,'A'],[70,'B'],[110,'lizard'],[150,'C'],[200,'A'],[250,'B'],[300,'C'],[350,'A']]};
 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2, lerp=(a,b,u)=>a+(b-a)*u;
 // The ladder. Win to go up one, win by double to go up two, finish in the last two to go down one.
 const RANKS=['Drain','Pothole','Manhole','Ditch','Quarry','Crater','Sinkhole','Canyon','Abyss','Black Hole'];
-const TILT={battle:0,mayhem:.75,knockout:-1};    // rungs added in each mode, because some are naturally easier
+const TILT={battle:0,mayhem:.75,knockout:-1,teams:.5};    // rungs added in each mode, because some are naturally easier
 // How good rivals are, from u=0 on the bottom rung to u=1 at the top
 const TOUGH={
   pace:u=>[lerp(.62,.9,u),lerp(.82,1.06,u)],   // slowest and quickest rival, as a share of your top speed
@@ -56,7 +57,14 @@ const POWERS={
   turbo:{name:'Turbo',secs:7,color:'#ffd21f',tip:'Free boost, no waiting'},
   mega:{name:'Mega',secs:8,color:'#58e07a',tip:'Two sizes bigger'},
   freeze:{name:'Freeze',secs:6,color:'#7fdcff',tip:'Rivals stuck in place'},
-  quake:{name:'Quake',secs:0,color:'#ff8a2b',tip:'Everything falls over'}};
+  quake:{name:'Quake',secs:0,color:'#ff8a2b',tip:'Everything falls over'},
+  shrink:{name:'Shrink ray',secs:7,color:'#c86bff',tip:'Rivals are two sizes smaller',vs:1},
+  ink:{name:'Ink',secs:5,color:'#7d6bff',tip:'Rivals cannot see a thing',vs:1},
+  swap:{name:'Size swap',secs:8,color:'#ff6fb5',tip:'',vs:1}};
+// what shows under the clock while something is affecting you: [name, colour, seconds]
+const CHIPS={magnet:['Magnet','#ff4438',8],turbo:['Turbo','#ffd21f',7],mega:['Mega','#58e07a',8],freeze:['Freeze','#7fdcff',6],small:['Shrunk','#c86bff',7],ink:['Inked','#7d6bff',5],trade:['Size swap','#ff6fb5',8]};
+// Teams: a name, a colour for the signs, and a shade for each hole
+const TEAMS=[null,{name:'Red team',c:'#ff3d2e',shades:['#ff3d2e','#ff8a3d','#ff6f91','#ffb03d','#e0457b','#ff5a1f','#d9402c','#ffa07a']},{name:'Blue team',c:'#2fa8ff',shades:['#2fc7ff','#3d7bff','#39d0c0','#8f8bff','#5aa9ff','#1fb5a5','#6f6bff','#9fd8ff']}];
 
 // Three of these are picked for each match. `v` reads progress, `n` is the target.
 const GOALS=[
@@ -77,6 +85,7 @@ const GOALS=[
   {t:'Knock back 2 shots',n:2,v:m=>m.swats,battle:1},
   {t:'Snatch 3 hats',n:3,v:m=>m.snatched,battle:1},
   {t:'Wear 4 hats at once',n:4,v:m=>m.topHats,battle:1},
+  {t:'Break out of a belly',n:1,v:m=>m.broke,battle:1},
   {t:'Eat 8 snowmen',n:8,has:'snowman',v:m=>m.ate.snowman||0},
   {t:'Eat 15 presents',n:15,v:m=>m.ate.gift||0,ev:'sleigh'},
   {t:'Use 3 vortexes',n:3,v:m=>m.vors},

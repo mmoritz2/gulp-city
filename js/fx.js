@@ -13,12 +13,13 @@ function puff(o){const p=puffs[puffAt];puffAt=(puffAt+1)%PUFFS;Object.assign(p,{
 const ringOf=(x,z,r,n,f)=>{for(let i=0;i<n;i++){const a=Math.random()*TAU;f(x+Math.cos(a)*r,z+Math.sin(a)*r,Math.cos(a),Math.sin(a))}};
 const R1=(a,b)=>a+Math.random()*(b-a);
 const DUST='#a39480';
-function dust(x,z,r,n,pow=1,c=DUST){const k=lin(c).map(v=>v*(.55+.5*(1-sky.night)));ringOf(x,z,r,n,(X,Z,a,b)=>puff({x:X,z:Z,y:R1(.1,.6),vx:a*R1(1,4)*pow,vz:b*R1(1,4)*pow,vy:R1(.4,2.2)*pow,s0:.5*pow+r*.08,s1:R1(1.8,3.4)*pow+r*.35,a:R1(.22,.5),c:k,life:R1(.8,1.7)*Math.sqrt(pow)}))}
-function sparks(x,y,z,n,c,pow=1){const k=lin(c).map(v=>v*4);for(let i=0;i<n;i++){const a=Math.random()*TAU,s=R1(2,9)*pow;puff({kind:1,x,y,z,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:R1(4,13)*pow,g:20,drag:.6,s0:R1(.08,.2)*pow,s1:.02,a:1,c:k,life:R1(.4,1)})}}
+function dust(x,z,r,n,pow=1,c=DUST){if(n>=4)castAt(x,z,'dust',r2(x),r2(z),r2(r),Math.round(n),r2(pow),c);if(unseen(x,z))return;const k=lin(c).map(v=>v*(.55+.5*(1-sky.night)));ringOf(x,z,r,n,(X,Z,a,b)=>puff({x:X,z:Z,y:R1(.1,.6),vx:a*R1(1,4)*pow,vz:b*R1(1,4)*pow,vy:R1(.4,2.2)*pow,s0:.5*pow+r*.08,s1:R1(1.8,3.4)*pow+r*.35,a:R1(.22,.5),c:k,life:R1(.8,1.7)*Math.sqrt(pow)}))}
+function sparks(x,y,z,n,c,pow=1){castAt(x,z,'sparks',r2(x),r2(y),r2(z),Math.round(n),c,r2(pow));if(unseen(x,z))return;const k=lin(c).map(v=>v*4);for(let i=0;i<n;i++){const a=Math.random()*TAU,s=R1(2,9)*pow;puff({kind:1,x,y,z,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:R1(4,13)*pow,g:20,drag:.6,s0:R1(.08,.2)*pow,s1:.02,a:1,c:k,life:R1(.4,1)})}}
 function fireball(x,z,r,pow){
+  castAt(x,z,'fireball',r2(x),r2(z),r2(r),r2(pow));if(unseen(x,z))return;const net_=net.host;net.host=false;try{
   for(let i=0;i<46*pow;i++){const a=Math.random()*TAU,s=Math.random();puff({kind:2,x:x+Math.cos(a)*r*s,z:z+Math.sin(a)*r*s,y:R1(0,1.5),vx:Math.cos(a)*R1(2,9)*pow,vz:Math.sin(a)*R1(2,9)*pow,vy:R1(6,20)*pow,s0:R1(1,2)*pow,s1:R1(3,6)*pow,a:1,c:Math.random()<.4?[9,5,1.4]:[7,1.9,.25],life:R1(.35,.9),drag:2.4})}
   for(let i=0;i<34*pow;i++){const a=Math.random()*TAU;puff({x:x+Math.cos(a)*r*.7,z:z+Math.sin(a)*r*.7,y:R1(1,4),vx:Math.cos(a)*R1(1,5),vz:Math.sin(a)*R1(1,5),vy:R1(4,12)*pow,s0:1.5*pow,s1:R1(5,9)*pow,a:.7,c:[.035,.032,.03],life:R1(1.4,2.8),drag:1.6})}
-  sparks(x,1,z,50*pow,'#ffb040',1.5*pow)}
+  sparks(x,1,z,50*pow,'#ffb040',1.5*pow)}finally{net.host=net_}}
 function movePuffs(dt){const G=puffMesh.geometry.attributes,P=G.p.array,C=G.c.array,Rr=G.r.array;let n=0;
   for(const p of puffs){if(p.t<=0)continue;p.t-=dt/p.life;if(p.t<=0)continue;const e=Math.exp(-p.drag*dt);p.vx*=e;p.vz*=e;p.vy=p.vy*e-p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.r+=p.vr*dt;
     const u=1-p.t,s=p.s0+(p.s1-p.s0)*Math.sqrt(u),a=p.a*Math.min(1,p.t*2)*Math.min(1,u*9);
@@ -30,7 +31,7 @@ const BITS=170,bits=Array.from({length:BITS},()=>({t:0}));let bitAt=0;
 const bitMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.5,0),new THREE.MeshStandardMaterial({roughness:.95}),BITS);lit.push(bitMesh.material);
 bitMesh.frustumCulled=false;bitMesh.castShadow=true;for(let i=0;i<BITS;i++)bitMesh.setColorAt(i,new Color('#888'));scene.add(bitMesh);
 const bm=new Matrix4(),bq=new THREE.Quaternion(),be=new THREE.Euler(),bp=new Vector3(),bs=new Vector3();
-function rubble(x,z,r,n,c,pow=1){const k=new Color(c);ringOf(x,z,r,n,(X,Z,a,b)=>{const p=bits[bitAt];Object.assign(p,{t:R1(1.6,3),x:X,y:R1(.3,1.5),z:Z,vx:a*R1(1,7)*pow,vz:b*R1(1,7)*pow,vy:R1(4,11)*pow,s:R1(.12,.5)*Math.sqrt(pow)*(1+r*.05),a:Math.random()*6,w:R1(-9,9)});bitMesh.setColorAt(bitAt,k);bitAt=(bitAt+1)%BITS});bitMesh.instanceColor.needsUpdate=true}
+function rubble(x,z,r,n,c,pow=1){castAt(x,z,'rubble',r2(x),r2(z),r2(r),Math.round(n),c,r2(pow));if(unseen(x,z))return;const k=new Color(c);ringOf(x,z,r,n,(X,Z,a,b)=>{const p=bits[bitAt];Object.assign(p,{t:R1(1.6,3),x:X,y:R1(.3,1.5),z:Z,vx:a*R1(1,7)*pow,vz:b*R1(1,7)*pow,vy:R1(4,11)*pow,s:R1(.12,.5)*Math.sqrt(pow)*(1+r*.05),a:Math.random()*6,w:R1(-9,9)});bitMesh.setColorAt(bitAt,k);bitAt=(bitAt+1)%BITS});bitMesh.instanceColor.needsUpdate=true}
 function moveBits(dt,holes){let n=0;for(let i=0;i<BITS;i++){const p=bits[i];if(p.t<=0){if(p.on){p.on=0;bitMesh.setMatrixAt(i,bm.makeScale(0,0,0));n++}else if(!p.init){p.init=1;bitMesh.setMatrixAt(i,bm.makeScale(0,0,0));n++}continue}
     n++;p.on=1;p.t-=dt;p.vy-=26*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.a+=p.w*dt;
     if(p.y<p.s*.4&&p.y>-1&&!holes.some(h=>Math.hypot(h.x-p.x,h.z-p.z)<h.r)){p.y=p.s*.4;p.vy*=-.35;p.vx*=.6;p.vz*=.6;p.w*=.5}
@@ -52,7 +53,7 @@ function makeBus(c){const comp=c.createDynamicsCompressor();comp.threshold.value
   noiseBuf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return g}
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();bus=makeBus(ac)}ac.resume();hum()}catch{ac=null}}
 const env=(g,t,v,a,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
-function tone(f,to,d,type='sine',v=.16,at=0,a=.01){if(!ac||muted)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(18,to),t+d);env(g,t,v,a,d);o.connect(g).connect(bus);o.start(t);o.stop(t+d+a+.05)}
+function tone(f,to,d,type='sine',v=.16,at=0,a=.01){if(sink){sink.push(['tone',Math.round(f),Math.round(to),d,type,v]);return}if(!ac||muted)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(18,to),t+d);env(g,t,v,a,d);o.connect(g).connect(bus);o.start(t);o.stop(t+d+a+.05)}
 function hiss(type,f,to,q,d,v,at=0,a=.005){if(!ac||muted)return;const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(Math.max(30,to),t+d);env(g,t,v,a,d);s.connect(b).connect(g).connect(bus);s.start(t,Math.random());s.stop(t+d+a+.05)}
 function hum(){if(ambience||!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;b.type='lowpass';b.frequency.value=260;g.gain.value=0;s.connect(b).connect(g).connect(bus);s.start();ambience={g,b}}
 function setHum(on){if(!ambience)return;const t=ac.currentTime,rain=sky.wet===1;ambience.b.frequency.setTargetAtTime(rain?2600:240,t,.3);ambience.g.gain.setTargetAtTime(muted||!on?0:rain?.05:.09,t,.4)}
@@ -80,6 +81,12 @@ const sfx={
   chug(p){if(!ac||!every('chug',.17))return;hiss('bandpass',420,160,1,.1,.2*p);tone(66,40,.09,'sine',.12*p)},
   ufo(p){if(!ac||!every('ufo',.34))return;const f=R1(620,820);tone(f,f*1.35,.17,'sine',.05*p,0,.03);tone(f*1.35,f,.17,'sine',.05*p,.17,.03)},
   bells(p=1){if(!ac||!every('bells',.23))return;for(const f of [2637,3136,3951])tone(f*R1(.99,1.01),f*.98,.16,'sine',.03*p,R1(0,.02))},
+  razz(p=1){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),b=ac.createBiquadFilter(),l=ac.createOscillator(),lg=ac.createGain();if(muted)return;const d=.55;o.type='sawtooth';o.frequency.setValueAtTime(150*p,t);o.frequency.linearRampToValueAtTime(190*p,t+d*.4);o.frequency.linearRampToValueAtTime(90*p,t+d);l.type='square';l.frequency.setValueAtTime(38,t);l.frequency.linearRampToValueAtTime(22,t+d);lg.gain.value=60*p;l.connect(lg).connect(o.frequency);b.type='bandpass';b.frequency.value=900*p;b.Q.value=.9;env(g,t,.22,.02,d);o.connect(b).connect(g).connect(bus);o.start(t);l.start(t);o.stop(t+d+.1);l.stop(t+d+.1)},
+  splat(){if(!ac)return;hiss('lowpass',1800,160,.8,.35,.5);tone(300,60,.2,'sine',.25);for(let i=0;i<4;i++)tone(R1(200,500),R1(60,120),.08,'sine',.1,R1(.05,.3))},
+  shrink(){if(!ac)return;tone(1400,160,.6,'triangle',.16);tone(1050,120,.6,'sine',.12,.05)},
   wind(){if(!ac||!every('wind',.9))return;hiss('bandpass',R1(260,420),R1(300,700),2.2,1.3,.2,0,.4)},
   burp(){if(!ac||!every('burp',2.5))return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),b=ac.createBiquadFilter(),l=ac.createOscillator(),lg=ac.createGain();if(muted)return;o.type='sawtooth';o.frequency.setValueAtTime(95,t);o.frequency.linearRampToValueAtTime(140,t+.16);o.frequency.linearRampToValueAtTime(70,t+.5);l.type='square';l.frequency.value=34;lg.gain.value=22;l.connect(lg).connect(o.frequency);b.type='bandpass';b.frequency.value=480;b.Q.value=1.4;env(g,t,.3,.03,.5);o.connect(b).connect(g).connect(bus);o.start(t);l.start(t);o.stop(t+.6);l.stop(t+.6)}};
 const pick2=a=>a[Math.random()*a.length|0];
+
+// a sound meant for another screen is sent there instead, at most a dozen of one kind a second
+for(const k in sfx){const f=sfx[k];sfx[k]=(...a)=>{if(!sink)return f(...a);const h=sink.hush??={},t=performance.now();if(t-(h[k]||0)<80)return;h[k]=t;sink.push(['sfx',k,...a.map(v=>typeof v==='number'?r2(v):v)])}}

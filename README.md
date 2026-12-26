@@ -6,6 +6,16 @@ You are a hole. Ride around a seaside city, swallow everything that fits, grow, 
 
 It runs in the browser on computers, phones and tablets. Nothing to install.
 
+## Play with friends
+
+1. Press **Play with friends**, then **Start a room**.
+2. Send the link (or read out the five letter code).
+3. Pick a game and press **Start**. Friends can also join halfway through.
+
+Up to eight people can play, on any mix of phones and computers, and computer holes fill the empty places. The person who started the room is the host: if they close the game, the room closes.
+
+There is no game server. The players' browsers connect straight to each other, which means they can see each other's internet address, so share a room with people you know. [PeerJS](https://peerjs.com/) introduces the browsers to each other. Some work and school networks block this kind of connection.
+
 ## Controls
 
 | | Computer | Phone or tablet |
@@ -14,12 +24,14 @@ It runs in the browser on computers, phones and tablets. Nothing to install.
 | Boost | Hold the mouse button or Shift | Hold Boost |
 | Spit | E or right-click | Tap Spit |
 | Vortex | Q, when it is full | Tap Vortex |
+| Taunt | T | Tap the face |
 
-Boost into a rival to steal their hat.
+Boost into a rival to steal their hat. If someone swallows you, hammer Spit to break out.
 
 ## Ways to play
 
 - **Battle**: two minutes, most points wins.
+- **Teams**: red against blue.
 - **Knockout**: last place is out, round after round.
 - **Mayhem**: random rules.
 - **Dares**: 12 mini games worth up to three stars each.
@@ -27,4 +39,4 @@ Boost into a rival to steal their hat.
 
 ## Running it yourself
 
-Open `index.html` in a browser. There is no build step. It loads [three.js](https://threejs.org/) and one font from the web, so it needs a connection.
+Open `index.html` in a browser. There is no build step. It loads [three.js](https://threejs.org/), one font and (only when you play online) PeerJS from the web, so it needs a connection.
