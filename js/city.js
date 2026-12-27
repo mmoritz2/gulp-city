@@ -15,7 +15,7 @@ const SNOWED={palm:'xmas',pine:'xmas',shade:'snowman',castle:'gift',flowers:'gif
 function add(k,x,z,ry=0,c='#ffffff',s=1,sy=1){
   if(sky.snow)k=SNOWED[k]||k;
   const d=KIND[k],o={id:objs.length,k,d,x,y:d.h*s*sy/2,z,q:[0,Math.sin(ry/2),0,Math.cos(ry/2)],c:colorOf(c),s,sy,seed:rnd(),ph:0,amp:0,st:0,gr:1,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,
-    hole:null,mv:null,home:null,paid:0,extra:0,held:0,used:0,moved:0,rest:0,sent:0,fresh:0,shot:null,hot:0,back:0,nap:0,calm:0,fitT:0,slick:1,x0:x,z0:z,ry0:ry,lamp:-1,m:new Float32Array(16)};
+    hole:null,mv:null,home:null,paid:0,extra:0,held:0,used:0,moved:0,up:0,fly:0,blk:inBlock,rest:0,sent:0,fresh:0,shot:null,hot:0,back:0,nap:0,calm:0,fitT:0,slick:1,x0:x,z0:z,ry0:ry,lamp:-1,m:new Float32Array(16)};
   o.m[15]=1;objs.push(o);return o}
 const pr=new Float64Array(9);
 function pose(o,jx=0,jz=0){
@@ -25,42 +25,44 @@ function pose(o,jx=0,jz=0){
 const face=(o,ry)=>{o.q[0]=o.q[2]=0;o.q[1]=Math.sin(ry/2);o.q[3]=Math.cos(ry/2)};
 
 const turn=(k,x,z)=>k===0?[x,z]:k===1?[z,-x]:k===2?[-x,-z]:[-z,x];
-const MAP=['RRPRCR','RCDDLR','PDSTDC','RDTTDP','CLDDCR','RRCPRR'];
-let blockAt=[0,0];
+/* The city is built in rings, from the edge to the middle, and each ring is shuffled for every match.
+   R houses, C shops, D offices and flats, T skyscraper, S stadium, L petrol station, P park, F fairground, Z zoo, A airfield, K launch pad, Y container yard, M megatower */
+const TYPES='RCDTSLPFZAKYM',RINGS=['RRRRRRRRRRRRRRRCCCCPPPYYLZAK','RRRRRCCCCCDDDDDPPLFF','DDDDDTTTTSPC','TTTM'];
+let blockAt=[0,0],inBlock=-1,layout=[];
 function buildCity(seed){
-  rnd=seeded(seed);objs=[];loops=[];walkers=[];lampData.fill(255);
-  const f=rnd()*8|0;
+  rnd=seeded(seed);objs=[];loops=[];walkers=[];pets=[];lampData.fill(255);
+  const left=RINGS.map(s=>{const a=[...s];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a});layout=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    let a=f&1?N-1-c:c,b=f&2?N-1-r:r;if(f&4)[a,b]=[b,a];
-    const type=MAP[b][a];blockData[(r*N+c)*4]='RCDTSLP'.indexOf(type);blockAt=[c,r];block(type,(c+.5)*PITCH-HALF,(r+.5)*PITCH-HALF)}
-  blockTex.needsUpdate=lampTex.needsUpdate=true;
+    const type=left[Math.min(r,c,N-1-r,N-1-c)].pop();layout.push(type);blockData[(r*N+c)*4]=TYPES.indexOf(type);blockAt=[c,r];inBlock=r*N+c;block(type,(c+.5)*PITCH-HALF,(r+.5)*PITCH-HALF)}
+  inBlock=-1;blockTex.needsUpdate=lampTex.needsUpdate=true;
   for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=i*PITCH-HALF,z=j*PITCH-HALF;add('light',x+6.9,z+6.9);add('light',x-6.9,z-6.9)}
-  for(let i=0;i<150;i++){const k=rnd()*4|0,[x,z]=turn(k,span(-128,128),span(129,136)),q=pick(['palm','palm','shade','shade','castle','bin','person','bush']);
+  for(let i=0;i<215;i++){const k=rnd()*4|0,[x,z]=turn(k,span(-HALF-8,HALF+8),span(HALF+9,LIMIT)),q=pick(['palm','palm','shade','shade','castle','bin','person','bush','boat']);
     add(q,x,z,q==='shade'?k*Math.PI/2+span(-.3,.3):span(0,TAU),q==='person'?pick(CLOTH):q==='bush'?pick(GREENS):pick(BRIGHT))}
   // traffic: every road is a closed loop with a U-turn at each end
   for(let a=0;a<2;a++)for(let i=0;i<=N;i++){
-    const L={axis:a,c:i*PITCH-HALF,cars:[]},n=4+(rnd()*2|0);
-    for(let j=0;j<n;j++){const k=i*2+a<13&&j===0&&(i+a)%3===1?'tanker':pick(['car','car','car','taxi','van','bus','car']);const o=add(k,0,0,0,k==='bus'?pick(BRIGHT):k==='van'?pick(BRIGHT):pick(PAINT));ride(o,L,(j+span(.1,.7))/n*LOOP,span(6,9))}
+    const L={axis:a,c:i*PITCH-HALF,cars:[]},n=5+(rnd()*2|0);
+    for(let j=0;j<n;j++){const k=i*2+a<N*2+1&&j===0&&(i+a)%3===1?'tanker':pick(['car','car','car','taxi','van','bus','car']);const o=add(k,0,0,0,k==='bus'?pick(BRIGHT):k==='van'?pick(BRIGHT):pick(PAINT));ride(o,L,(j+span(.1,.7))/n*LOOP,span(6,9))}
     L.cars.sort((p,q)=>p.s-q.s);loops.push(L)}
   total=objs.length;stock()}
 function ride(o,L,s,max){L.cars.push(o.home=o.mv={o,L,s,v:0,max,len:o.d.w,dx:1,dz:0})}
 // one instanced mesh per kind, with room for everything of that kind
-const SPARE={gold:1,lizard:1,duck:44,meteor:16,ufo:1,loco:1,wagon:6,gift:56}; // room for visitors that aren't part of the city
+const SPARE={gold:1,lizard:1,duck:44,meteor:16,ufo:1,loco:1,wagon:6,gift:56,hoop:1,elephant:6,giraffe:6,zebra:10,penguin:12}; // room for visitors that aren't part of the city
 function stock(){
   for(const k in KIND){const d=KIND[k];if(d.mesh){scene.remove(d.mesh);d.mesh.dispose();d.mesh=null}d.list=[]}
-  for(const o of objs){o.d.list.push(o);pose(o)}
+  for(const o of objs){o.d.list.push(o);pose(o)}countBlocks()
   for(const k in KIND){const d=KIND[k],n=d.list.length+(SPARE[k]||0);if(!n)continue;
     const m=d.mesh=new THREE.InstancedMesh(d.geo,d.mat,n);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);d.geo.setAttribute('inst',new THREE.InstancedBufferAttribute(new Float32Array(n*3),3));
     for(const b of [m.instanceMatrix,m.instanceColor,d.geo.attributes.inst])b.setUsage(THREE.DynamicDrawUsage);
     m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m)}}
 /* Copy only what the camera can see into the GPU buffers. Off-screen things cost nothing. */
-function show(cx,cz,reach){
+function show(cx,cz,reach,d,ahead){
+  const speck=d>105?d*.0042:0,ax=ahead?ahead.x:0,az=ahead?ahead.z:0,px_=camera.position.x,pz_=camera.position.z;
   let drawn=0;const sx=-SUN.x/SUN.y,sz=-SUN.z/SUN.y;
-  for(const k in KIND){const d=KIND[k],m=d.mesh;if(!m)continue;let n=0;const A=m.instanceMatrix.array,C=m.instanceColor.array,I=d.geo.attributes.inst.array,pad=reach+d.big;
-    for(const o of d.list){if(o.st===3)continue;const x=o.x-cx,z=o.z-cz;
-      if(x*x+z*z>pad*pad){if(d.h<4)continue;const h=d.h*.5,u=x+sx*h,v=z+sz*h;if(u*u+v*v>pad*pad)continue} // its shadow may still reach the view
+  for(const k in KIND){const d_=KIND[k],m=d_.mesh;if(!m)continue;let n=0;if(d_.big<speck){m.visible=false;continue}m.castShadow=d_.big>speck*2.2;const A=m.instanceMatrix.array,C=m.instanceColor.array,I=d_.geo.attributes.inst.array,pad=reach+d_.big,back=-d_.big-26;
+    for(const o of d_.list){if(o.st===3)continue;const x=o.x-cx,z=o.z-cz;if(ahead&&(o.x-px_)*ax+(o.z-pz_)*az<back)continue;
+      if(x*x+z*z>pad*pad){if(d_.h<4)continue;const h=d_.h*.5,u=x+sx*h,v=z+sz*h;if(u*u+v*v>pad*pad)continue} // its shadow may still reach the view
       A.set(o.m,n*16);C.set(o.c,n*3);I[n*3]=o.seed;I[n*3+1]=o.ph;I[n*3+2]=o.amp;n++}
-    m.count=n;m.visible=n>0;drawn+=n;if(n){m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=d.geo.attributes.inst.needsUpdate=true}}
+    m.count=n;m.visible=n>0;drawn+=n;if(n){m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=d_.geo.attributes.inst.needsUpdate=true}}
   return drawn}
 
 function block(type,cx,cz){
@@ -104,13 +106,22 @@ function block(type,cx,cz){
     const side=rnd()<.5?-6:6;add('station',cx-1.5,cz+side*1.05,0);add('tanker',cx+7.6,cz+side*1.1,Math.PI/2,'#ffffff');
     for(let i=0;i<7;i++)if(rnd()<.85)add(rnd()<.12?'van':rnd()<.12?'taxi':'car',cx-9+i*3,cz-side,Math.PI/2*(rnd()<.5?1:-1),pick(PAINT));
     add('ad',cx-5,cz,0,pick(BRIGHT));add('ad',cx+4,cz,0,pick(BRIGHT));for(let i=0;i<4;i++)add('cone',cx-1.5+i,cz);
-  }else{
+  }else if(DISTRICTS[type])DISTRICTS[type](cx,cz,at);
+  else{
     add('fountain',cx,cz);const used=[[0,0,6]];
     const spot=r=>{for(let i=0;i<30;i++){const x=span(-10,10),z=span(-10,10);if(used.every(u=>Math.hypot(u[0]-x,u[1]-z)>u[2]+r)){used.push([x,z,r]);return[cx+x,cz+z]}}};
     let p=spot(2.2);if(p)add('play',...p,span(0,6));p=spot(1.4);if(p)add('cart',...p,0,pick(BRIGHT));
     for(let i=0;i<13;i++)if(p=spot(1.2))add(rnd()<.35?'pine':'tree',...p,span(0,6),tr(),span(.85,1.25));
     for(let i=0;i<14;i++)if(p=spot(.6)){const k=pick(['bush','person','bench','flowers','person']);add(k,...p,span(0,6),k==='person'?pick(CLOTH):k==='bush'?tr():pick(BRIGHT))}
   }}
+
+/* ───────── Clearing a block ───────── */
+let blocks=[]; /* for each block: how much there was to eat, how much of it has gone, and whether that has been announced. Counted by the square root, so a block of one tower and forty small things still needs a proper sweep. */
+const CLEAR=.8,size_=o=>Math.sqrt(o.d.pts);
+function countBlocks(){blocks=layout.map(type=>({type,full:0,gone:0,worth:0,done:false}));for(const o of objs)if(o.blk>=0&&!o.home){blocks[o.blk].full+=size_(o);blocks[o.blk].worth+=o.d.pts}}
+function goneFrom(o,h){ // `h` has just eaten this
+  const b=blocks[o.blk];if(!b||o.home||o.up)return;o.up=1;b.gone+=size_(o);if(!h||b.done||b.gone<b.full*CLEAR)return;b.done=true;if(S.mode!=='play')return;cleared(h,b,o.blk)}
+function backTo(o){const b=blocks[o.blk];if(!b||!o.up)return;o.up=0;b.gone-=size_(o);if(b.gone<b.full*.4)b.done=false}
 
 /* ───────── Traffic ───────── */
 const LANE=2,RUN=HALF+2,ARC=Math.PI*LANE,LOOP=4*RUN+2*ARC;
@@ -148,19 +159,19 @@ function stroll(dt,holes){
 // take something out of traffic or off the pavement, keeping its momentum
 function unhook(o){const m=o.mv;if(!m)return;o.mv=null;
   if(m.walk){walkers.splice(walkers.indexOf(m),1);const v=o.amp>1?5:m.v;o.vx=(m.dx||0)*v;o.vz=(m.dz||0)*v;o.amp=1.2}
-  else if(m.rail){o.vx=m.dx*6;o.vz=m.dz*6}
+  else if(m.rail){o.vx=m.dx*6;o.vz=m.dz*6;if(PETS.includes(o.k))o.amp=1.2}
   else if(m.giant){o.vx=m.dx*2;o.vz=m.dz*2}
   else{m.L.cars.splice(m.L.cars.indexOf(m),1);o.vx=m.dx*m.v;o.vz=m.dz*m.v}}
 // bring in a visitor, reusing one that has been and gone
 function bring(k,x,z,ry=0,c='#ffffff',s=1){
   const d=KIND[k];let o=d.list.find(o=>o.extra&&o.st===3&&!o.held);
   if(!o){if(!d.mesh||d.list.length>=d.mesh.instanceMatrix.count)return null;o=add(k,x,z,ry,c,s);d.list.push(o)}
-  Object.assign(o,{extra:1,fresh:1,st:0,x,z,y:d.h*s/2,s,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,hole:null,mv:null,paid:0,used:0,moved:0,rest:S.t,shot:null,hot:0,gr:1,fitT:0,calm:0,slick:1,amp:0,ph:0});face(o,ry);pose(o);return o}
+  Object.assign(o,{extra:1,fresh:1,st:0,x,z,y:d.h*s/2,s,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,hole:null,mv:null,paid:0,used:0,moved:0,fly:0,rest:S.t,shot:null,hot:0,gr:1,fitT:0,calm:0,slick:1,amp:0,ph:0});face(o,ry);pose(o);return o}
 // put an eaten thing back where it started, once no hole is nearby
 function regrow(o,t,holes){
   if(o.extra)return;const m=o.home;let s=0;
   if(m&&!m.walk){s=2*RUN+ARC*.5;for(const c of m.L.cars){const g=Math.abs(c.s-s);if(Math.min(g,LOOP-g)<c.len+m.len){o.back=t+1;return}}}
   else for(const h of holes)if(h.alive&&Math.hypot(h.x-o.x0,h.z-o.z0)<h.r+o.d.need+7){o.back=t+1.5;return}
-  Object.assign(o,{x:o.x0,y:o.d.h*o.s*o.sy/2,z:o.z0,st:0,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,hole:null,paid:0,used:0,moved:0,shot:null,gr:.04,fitT:0,slick:1,amp:0,mv:m});face(o,o.ry0);
+  backTo(o);Object.assign(o,{x:o.x0,y:o.d.h*o.s*o.sy/2,z:o.z0,st:0,vx:0,vy:0,vz:0,wx:0,wy:0,wz:0,hole:null,paid:0,used:0,moved:0,shot:null,gr:.04,fitT:0,slick:1,amp:0,mv:m});face(o,o.ry0);
   if(o.lamp>=0){lampData[o.lamp]=255;lampTex.needsUpdate=true}
   if(m){if(m.walk)walkers.push(m);else{m.s=s;m.v=0;m.L.cars.push(m);m.L.cars.sort((a,b)=>a.s-b.s)}}pose(o)}

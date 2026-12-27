@@ -1,14 +1,13 @@
 /* Playing with friends. There is no game server: one player's browser hosts the match and the others connect straight to it.
    PeerJS introduces the browsers to each other; after that everything goes between them.
    Whatever arrives from another browser is checked before use, and names are only ever shown as plain text. */
-const SITE='https://mmoritz2.github.io/gulp-city/',WIRE=7;   // raise WIRE whenever the messages change, so an old page can't join a new one
+const SITE='https://mmoritz2.github.io/gulp-city/',WIRE=8;   // raise WIRE whenever the messages change, so an old page can't join a new one
 const PEERJS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'];
 const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]; // these only tell a browser its own address; nothing of the game passes through them
 const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ',ROOM='gulp-city-'+WIRE+'-',MOST=8;
 const BOTS={none:3,easy:1,normal:4,hard:7};                  // the rung of the ladder computer holes play at
 const PLAYS={battle:'Battle',teams:'Teams',knockout:'Knockout',mayhem:'Mayhem'};
 Object.assign(net,{kind:'battle',bots:'normal',side:1,code:'',peer:null,line:null,room:null,busy:'',note:'',beat:0,tick:0,over:null,heart:null});
-const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k),fin=(v,d=0)=>Number.isFinite(v)?v:d;
 const tidyName=v=>String(v??'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,14)||'Friend';
 const tidyLook=p=>({name:tidyName(p?.name),color:/^#[0-9a-f]{6}$/i.test(p?.color)?p.color:RIMS[1],skin:clamp(fin(p?.skin)|0,0,SKINS.length-1),hat:own(HAT_MODELS,p?.hat)?p.hat:'party'});
 const read=d=>{try{const m=JSON.parse(d);return m&&typeof m==='object'?m:null}catch{return null}};
@@ -93,9 +92,9 @@ const r3=v=>Math.round(v*1000)/1000,where=o=>[r2(o.x),r2(o.y),r2(o.z),...o.q.map
 const birth=o=>['n',o.id,o.k,r2(o.s),...o.c.map(r3)];
 const stateOf=o=>o.st===3?[o.id,3]:o.st===2?[o.id,2,o.hole.i,...where(o),r2(o.vy),r2(o.wx),r2(o.wy),r2(o.wz)]:o.st===1?[o.id,1,...where(o)]:o.mv&&!o.extra?[o.id,0,1,o.gr<1?1:0]:[o.id,0,0,o.gr<1?1:0,...where(o)];
 function changes(){const a=[];for(const o of objs){if(o.fresh){o.fresh=0;a.push(birth(o));o.sent=-1}if(o.st!==o.sent){o.sent=o.st;a.push(stateOf(o))}}return a}
-const worldNow=()=>({boss:S.boss?[S.boss.o.id,r2(KIND.lizard.need)]:0,ufo:S.ufo?[S.ufo.o.id,S.ufo.on?1:0,S.ufo.down?1:0]:0,train:S.train?[S.train.dx,S.train.dz,...S.train.cars.map(o=>o.id)]:0,truck:S.truck?S.truck.id:-1,
+const worldNow=()=>({boss:S.boss?[S.boss.o.id,r2(KIND.lizard.need)]:0,ufo:S.ufo?[S.ufo.o.id,S.ufo.on?1:0,S.ufo.down?1:0]:0,train:S.train?[S.train.dx,S.train.dz,...S.train.cars.map(o=>o.id)]:0,truck:S.truck?S.truck.id:-1,herd:S.herd?[S.herd.dx,S.herd.dz,...S.herd.list.map(o=>o.id)]:0,hoop:S.hoop?[S.hoop.o.id,r2(KIND.hoop.need)]:0,lc:S.launch?[S.launch.o.id,Math.max(0,Math.ceil(S.launch.t)),S.launch.go]:0,
   tor:S.tor?[S.tor.x,S.tor.z,S.tor.t].map(r2):0,sl:S.sleigh?['x','z','y','vx','vz','ry','t','hit','high'].map(k=>r2(S.sleigh[k])):0,fz:[r2(S.freeze),S.freezer?S.freezer.i:-1],want:S.wanted?S.wanted.i:-1,rush:S.rush?1:0,len:S.roundLen,hats:holes.map(h=>h.hats.map(q=>q.k).join())});
-const NUMS=['hits','swats','vors','holes','powers','bestChain','topHats','snatched','downed','broke','chain','chainT','mega','magnet','turbo','small','ink','trade','tradeLv','mash','safe'];
+const NUMS=['hits','swats','vors','holes','powers','bestChain','topHats','snatched','downed','broke','clears','chain','chainT','mega','magnet','turbo','small','ink','trade','tradeLv','mash','safe'];
 const mineNow=h=>({ate:h.ate,belly:h.belly.map(o=>o.k),n:NUMS.map(k=>r2(h[k]))});
 const news=(l,o)=>{const d={};let any=0;for(const k in o){const s=JSON.stringify(o[k]);if(l.sent[k]!==s){l.sent[k]=s;d[k]=o[k];any=1}}return any?d:null};
 function tellOver(){net.over={win:S.winner,prizes:awards(),end:holes.map(h=>[h.score,h.lv,r2(h.outAt),h.note||''])}}
@@ -106,26 +105,26 @@ function post_(dt){ // twenty times a second
     if(slow){const x=news(l,w),y=news(l,mineNow(l.hole));if(x)m.w=x;if(y)m.m=y}if(over)m.over=over;if(Object.keys(m).length>1)send(l,m);
     sendFast(l,stamp(l,a));const b=packThings(l);if(b)sendFast(l,b)}}
 /* [1, sent at, clock, count, your input's time, its age] then 23 bytes a hole, then where a few cars and people have got to */
-const MOVERS=26;
+const MOVERS=34,GRID=150; // positions travel as whole numbers of 1/150 of a metre, which reaches 213 metres either side of the middle
 function packHoles(){
   const near=[];for(const L of loops)for(const c of L.cars)if(!c.o.extra)near.push(c);near.push(...walkers);net.movers=near;
   const b=new ArrayBuffer(20+holes.length*23),v=new DataView(b);v.setUint8(0,1);v.setFloat32(1,S.t);v.setFloat32(5,S.clock);v.setUint8(9,clamp(Math.ceil(S.count*20),0,255));v.setUint8(19,holes.length);let p=20;
   for(const h of holes){const top=h.lv>=GROWTH.length-1,u=top?1:(h.mass-GROWTH[h.lv])/(GROWTH[h.lv+1]-GROWTH[h.lv]);
-    v.setInt16(p,clamp(h.x*200,-32000,32000));v.setInt16(p+2,clamp(h.z*200,-32000,32000));v.setInt16(p+4,clamp(h.vx*200,-32000,32000));v.setInt16(p+6,clamp(h.vz*200,-32000,32000));v.setUint16(p+8,clamp(h.r*2000,0,65535));
+    v.setInt16(p,clamp(h.x*GRID,-32000,32000));v.setInt16(p+2,clamp(h.z*GRID,-32000,32000));v.setInt16(p+4,clamp(h.vx*GRID,-32000,32000));v.setInt16(p+6,clamp(h.vz*GRID,-32000,32000));v.setUint16(p+8,clamp(h.r*2000,0,65535));
     v.setUint8(p+10,(h.alive?1:0)|(h.boosting?2:0)|(h.glow>1?4:0));v.setUint8(p+11,clamp(Math.ceil(h.vor*50),0,255));v.setUint8(p+12,clamp(Math.ceil(h.stun*80),0,255));v.setUint8(p+13,clamp(h.boost*255,0,255));v.setUint8(p+14,h.charge>=1?255:clamp(h.charge*250,0,254));
     v.setUint8(p+15,((Math.atan2(h.fz,h.fx)/TAU+1)%1)*255);v.setUint32(p+16,Math.max(0,h.score));v.setUint16(p+20,clamp(u,0,1)*65535);v.setUint8(p+22,h.lv);p+=23}return b}
 function stamp(l,a){
   const e=eyesOf(l.hole),R=viewOf(e)+15,pick_=[],all=net.movers;for(let i=0;i<all.length&&pick_.length<MOVERS;i++){l.mv=(l.mv+1)%all.length;const m=all[l.mv];if(Math.hypot(m.o.x-e.x,m.o.z-e.z)<R)pick_.push(m)}
   const b=new Uint8Array(a.byteLength+1+pick_.length*5);b.set(new Uint8Array(a));const v=new DataView(b.buffer);v.setUint32(10,l.in.t);v.setUint16(14,clamp(performance.now()-l.at,0,65535));let p=a.byteLength;v.setUint8(p++,pick_.length);
   for(const m of pick_){v.setUint16(p,m.o.id);v.setUint16(p+2,((m.s/lapOf(m))%1)*65535);v.setInt8(p+4,m.walk?m.dir:clamp(m.v*10,0,127));p+=5}return b.buffer}
-const lapOf=m=>m.walk?8*m.off:LOOP,viewOf=h=>(22+h.r*5.7)*1.25+8;
+const lapOf=m=>m.walk?8*m.off:LOOP,viewOf=h=>camOf(h.r)*1.25+8;
 /* [3, sent at] then 12 bytes for each thing tumbling about near this player */
 const SHOT=1<<15,HOT=1<<14;
 function packThings(l){
-  const e=eyesOf(l.hole),R=viewOf(e);let a=loose.filter(o=>o.st===1&&Math.hypot(o.x-e.x,o.z-e.z)<R+o.d.big);for(const o of [S.boss?.o,S.ufo&&!S.ufo.down?S.ufo.o:null,S.truck,...(S.train?S.train.cars:[])])if(o&&o.st===0)a.push(o);
+  const e=eyesOf(l.hole),R=viewOf(e);let a=loose.filter(o=>o.st===1&&Math.hypot(o.x-e.x,o.z-e.z)<R+o.d.big);for(const o of [S.boss?.o,S.ufo&&!S.ufo.down?S.ufo.o:null,S.truck,S.hoop?.o,S.launch?.go?S.launch.o:null,...(S.train?S.train.cars:[]),...(S.herd?S.herd.list.filter(o=>o.mv):[])])if(o&&o.st===0)a.push(o);
   if(a.length>96){const k=Math.ceil(a.length/96);a=a.filter(o=>(o.id+net.tick)%k===0)}if(!a.length)return null;
   const b=new ArrayBuffer(5+a.length*12),v=new DataView(b);v.setUint8(0,3);v.setFloat32(1,S.t);let p=5;
-  for(const o of a){v.setUint16(p,o.id|(o.shot?SHOT:0)|(o.hot?HOT:0));v.setInt16(p+2,clamp(o.x*200,-32000,32000));v.setInt16(p+4,clamp(o.y*200,-32000,32000));v.setInt16(p+6,clamp(o.z*200,-32000,32000));v.setUint32(p+8,packQ(o.q));p+=12}return b}
+  for(const o of a){v.setUint16(p,o.id|(o.shot?SHOT:0)|(o.hot?HOT:0));v.setInt16(p+2,clamp(o.x*GRID,-32000,32000));v.setInt16(p+4,clamp(o.y*GRID,-32000,32000));v.setInt16(p+6,clamp(o.z*GRID,-32000,32000));v.setUint32(p+8,packQ(o.q));p+=12}return b}
 // a rotation in four bytes: leave out the biggest of its four numbers, which the other three imply
 function packQ(q){let m=0;for(let i=1;i<4;i++)if(Math.abs(q[i])>Math.abs(q[m]))m=i;const s=q[m]<0?-1:1;let n=m;for(let i=0;i<4;i++)if(i!==m)n=n*1024+Math.round(clamp(q[i]*s/.7072,-1,1)*511+511);return n}
 function openQ(n){const a=[0,0,0];for(let i=2;i>=0;i--){a[i]=((n%1024)-511)/511*.7072;n=Math.floor(n/1024)}const w=Math.sqrt(Math.max(0,1-a[0]*a[0]-a[1]*a[1]-a[2]*a[2]));a.splice(n&3,0,w);return a}

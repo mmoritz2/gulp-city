@@ -8,7 +8,7 @@ const discMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,bl
   fragmentShader:`varying vec2 v;uniform float uT,k,hole;uniform vec3 c;${NOISE}void main(){float d=length(v);if(d>1.||d<hole*.96)discard;float u=(d-hole)/(1.-hole),a=atan(v.y,v.x),s=a+log(d+.02)*3.4+uT*7.;
     float arm=pow(.5+.5*sin(s*3.),3.),n=fb(vec2(cos(s)*2.2+d*3.+uT*2.,sin(s)*2.2+d*3.)),rim=smoothstep(.1,.0,u);
     float g=(arm*.75+.25)*smoothstep(.25,.75,n)*pow(1.-u,1.3)*1.5+rim*1.6;gl_FragColor=vec4(mix(c,vec3(1.),rim*.4+arm*n*.25)*g*k*2.,1.);}`});
-const discs=Array.from({length:4},()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.02,1,96,1).rotateX(-Math.PI/2),discMat());m.visible=false;m.renderOrder=2;m.frustumCulled=false;scene.add(m);return m});
+const discs=Array.from({length:6},()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.02,1,96,1).rotateX(-Math.PI/2),discMat());m.visible=false;m.renderOrder=2;m.frustumCulled=false;scene.add(m);return m});
 function charge(h,n){if(S.kind==='menu'||h.vor>0)return;const was=h.charge;h.charge=Math.min(1,was+n*(h.perks.storm?2:1)*(S.twist==='storm'?3:1)*(h.human?1:TOUGH.vortex(h.iq)));
   if(was<1&&h.charge>=1)tell(h,()=>{sfx.chime([440,554,659,880],'sine',.06,.1);hint('vortex')})}
 function vortex(h){

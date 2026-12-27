@@ -4,7 +4,7 @@ const HAT_PAY=.05;                                  // extra points per hat worn
 const hatPay=h=>1+HAT_PAY*h.hats.length;
 // [name, stars needed, model]
 const HATS=[['Party hat',0,'party'],['Santa hat',0,'santa'],['Traffic cone',3,'cone'],['Cowboy hat',6,'cowboy'],['Chef hat',10,'chef'],['Propeller cap',15,'beanie'],['Viking helmet',21,'viking'],['Wizard hat',28,'wizard'],['Rubber duck',36,'duck'],['Crown',45,'crown']];
-const RIVAL_HATS=['cone','cowboy','wizard','beanie','chef','crown','viking'];
+const RIVAL_HATS=['cone','cowboy','wizard','beanie','chef','crown','viking','wizard','cowboy','crown','beanie'];
 
 /* ───────── Models: the brim is about 1 wide and sits at y=0. `rise` is how much higher the next hat in the stack goes. ───────── */
 const cone=(r,h,x,y,z,c,n=24)=>part(new THREE.ConeGeometry(r,h,n).translate(x,y+h/2,z),c);
@@ -23,7 +23,7 @@ const HAT_MODELS={
   crown:{rise:.72,m:()=>[part(new THREE.CylinderGeometry(.84,.74,.55,30,1,true),'#ffc02e'),part(new THREE.CylinderGeometry(.8,.7,.55,30,1,true).scale(-1,1,1),'#a8730d'),part(new THREE.TorusGeometry(.76,.09,8,30).rotateX(Math.PI/2).translate(0,-.25,0),'#e8a81c'),...Array.from({length:7},(_,i)=>{const a=i*TAU/7;return[part(new THREE.ConeGeometry(.24,.55,4).scale(1,1,.4).rotateY(-a+Math.PI/2).translate(Math.cos(a)*.84,.5,Math.sin(a)*.84),'#ffc02e'),ball(.1,Math.cos(a)*.86,.82,Math.sin(a)*.86,'#fff3b0',0,0,1),ball(.11,Math.cos(a+.45)*.83,.02,Math.sin(a+.45)*.83,['#e2331f','#2fc7ff','#7be04b'][i%3],0,0,1)]}).flat()].map(p=>(p.g.translate(0,.32,0),p))}};
 const hatMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide});lit.push(hatMat);
 const hatMesh={};
-for(const k in HAT_MODELS){const m=hatMesh[k]=new THREE.InstancedMesh(weld(HAT_MODELS[k].m().filter(p=>p&&p.g)),hatMat,12);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)}
+for(const k in HAT_MODELS){const m=hatMesh[k]=new THREE.InstancedMesh(weld(HAT_MODELS[k].m().filter(p=>p&&p.g)),hatMat,HOLES+6);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)}
 
 const newHat=k=>({k,x:0,y:0,z:0,fly:0,fx:0,fy:0,fz:0,set:0});
 function giveHats(a,b,n){ // the top n hats fly across from b to a

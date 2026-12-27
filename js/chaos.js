@@ -3,7 +3,7 @@ const buzz=ms=>{if(sink){sink.push(['buzz',ms]);return}if(touch)try{navigator.vi
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 /* ───────── Spitting ───────── */
-const NO_SPIT=new Set(['gold','lizard','tanker','station','ufo','loco']);
+const NO_SPIT=new Set(['gold','lizard','tanker','station','ufo','loco','hoop','megatower','rocket']);
 function keep(h,o){if(NO_SPIT.has(o.k))return;o.held=1;h.belly.push(o);if(h.belly.length>SPIT.room){const q=h.belly.shift();q.held=0;q.back=S.t+REGROW[0]}
   if(h.human&&h.belly.length===3&&!h.told){h.told=1;tell(h,()=>hint('spit'))}}
 const close=h=>h===me||me&&dist(h,me)<48;
@@ -27,7 +27,7 @@ function spit(h,aim,fan=0){
   h.cool=SPIT.cool;h.spat++;if(h.human)tell(h,()=>learn('spat'));
   // you fire the way you're heading, bent towards whoever is roughly in front; rivals pick someone
   let ax=h.fx,az=h.fz,T=aim||null,bs=.1;const reach=SPIT.range+h.r*4;
-  if(!aim){const all=holes.filter(q=>foes(q,h)&&q.alive);if(S.boss&&S.boss.o.st===0)all.push(S.boss.o);if(aloft())all.push(aloft());if(S.sleigh)all.push(S.sleigh);for(const q of all){const D=dist(q,h);if(D>reach||D<.1)continue;const v=((q.x-h.x)*ax+(q.z-h.z)*az)/D-.55-D/reach*.35;if(v>bs-.1){bs=v+.1;T=q}}}
+  if(!aim){const all=holes.filter(q=>foes(q,h)&&q.alive);if(S.boss&&S.boss.o.st===0)all.push(S.boss.o);if(aloft())all.push(aloft());if(S.sleigh)all.push(S.sleigh);if(S.hoop&&S.hoop.o.st===0)all.push(S.hoop.o);for(const q of all){const D=dist(q,h);if(D>reach||D<.1)continue;const v=((q.x-h.x)*ax+(q.z-h.z)*az)/D-.55-D/reach*.35;if(v>bs-.1){bs=v+.1;T=q}}}
   const v=(SPIT.speed+h.r*1.6)*(aim?.72:1),off=aim?TOUGH.miss(h.iq):0;let D=T?dist(T,h):15+h.r*2.6,t=Math.max(T&&T.human?.75:.28,D/v),dx=ax*D,dz=az*D;if(T){dx=T.x+(T.vx||0)*t-h.x+R1(-off,off);dz=T.z+(T.vz||0)*t-h.z+R1(-off,off);D=Math.hypot(dx,dz)||1}
   if(fan){const c=Math.cos(fan),n=Math.sin(fan);[dx,dz]=[dx*c-dz*n,dx*n+dz*c]}ax=dx/D;az=dz/D;
   if(T&&T.human)tell(T,()=>{mark(h.x+dx,h.z+dz,t);sfx.warn();hint('swat')});
@@ -52,6 +52,7 @@ function flight(o,k,dt){
   const sl=S.sleigh;if(sl&&Math.hypot(sl.x-o.x,sl.y+1-o.y,sl.z-o.z)<5+size){o.shot=null;o.vx*=-.2;o.vz*=-.2;hurtSleigh(sh.h);return}
   if(o.y<3+size)for(const a of holes)if(foes(a,sh.h)&&a.alive&&dist(a,o)<a.r+size*.7+.7){o.shot=null;o.vx*=.15;o.vz*=.15;struck(sh.h,a,o,sh.rally||0);bang(sh.h,o);return}
   const b=S.boss;if(b&&b.o.st===0&&dist(b.o,o)<4.2+size*.8&&o.y<19){o.shot=null;o.vx*=-.35;o.vz*=-.35;o.vy=7;hurtBoss(sh.h,o);bang(sh.h,o);return}
+  const hp=S.hoop;if(hp&&hp.o.st===0&&dist(hp.o,o)<4+size*.8&&o.y<15){o.shot=null;o.vx*=-.35;o.vz*=-.35;o.vy=7;hurtHoop(sh.h,o);bang(sh.h,o);return}
   if((sh.t>.12&&k>4)||sh.t>3){o.shot=null;const n=o.d.need;
     if(o.k==='meteor'){vanish(o,9);S.booms.push({h:{x:o.x,z:o.z,r:3},t:0,p:1.1,by:sh.h});return}bang(sh.h,o);
     shock(o.x,o.z,3.5+n*1.8,8+n*.6,Math.min(n*1.15,5),o);dust(o.x,o.z,size*.5,5+n*3,.7+n*.15);heard(o.x,o.z,70,()=>{sfx.thud(clamp(n/4,.3,1));if(n>1.5)sfx.metal();shake(n*.12)})}}
@@ -128,21 +129,22 @@ function skyfall(o,k,dt){
 function truck(){
   const L=loops.slice().sort((a,b)=>{const f=q=>Math.abs((q.axis?me.x:me.z)-q.c);return f(a)-f(b)})[1],o=bring('gold',0,0);if(!o)return;const al=L.axis?me.z:me.x;ride(o,L,clamp(RUN+al+(al>0?-60:60),5,2*RUN-5),10.5);L.cars.sort((a,b)=>a.s-b.s);S.truck=o;pose(o);
   everyone(()=>{say('Gold truck!',`Worth ${KIND.gold.pts} points. Follow the arrow.`,2);sfx.chime([988,1319,988,1319],'square',.1,.05)})}
-const SHOWS={ducks,meteors,tornado,truck,lizard,ufo,train,sleigh};
-function planFor(kind){const a=['ducks','meteors','tornado','ufo','train'].sort(()=>Math.random()-.5);if(sky.snow)a.splice(Math.random()*2|0,0,'sleigh');const w={A:a[0],B:a[1],C:a[2]};return PLAN[kind].map(([t,k])=>[t,w[k]||k])}
-function clearChaos(){Object.assign(S,{boss:null,tor:null,fall:null,truck:null,ufo:null,train:null,sleigh:null});beamer.visible=sleighMesh.visible=false;for(const d of discs)d.visible=false;funnel.visible=false;for(const k of marks){k.t=0;k.m.visible=false}}
-function chaos(dt){const p=S.plan;const up=S.kind==='solo'?S.clock:S.kind==='knockout'?S.t:-1;while(p.length&&(up>=0?up>p[0][0]:S.clock<p[0][0])){const k=p.shift()[1];asif(focus(),()=>SHOWS[k]())}stepSky(dt);stepMarks(dt);stepTornado(dt);showTornado(dt);stepBoss(dt);stepTrain(dt);stepUfo(dt);stepSleigh(dt);showTrain(dt);showUfo();showSleigh(dt)}
+const SHOWS={ducks,meteors,tornado,truck,lizard,ufo,train,sleigh,stampede:()=>stampede(),hoop:()=>hoop(),launch:()=>launch()};
+function planFor(kind){const mix=l=>l.sort(()=>Math.random()-.5),news_=mix(['stampede','hoop','launch']).slice(0,2),a=mix([...news_,...mix(['ducks','meteors','tornado','ufo','train']).slice(0,2)]);if(sky.snow)a[Math.random()*2|0]='sleigh';if(a[0]==='launch')[a[0],a[2]]=[a[2],a[0]];const w={A:a[0],B:a[1],C:a[2],D:a[3]};return PLAN[kind].map(([t,k])=>[t,w[k]||k])}
+function clearChaos(){Object.assign(S,{boss:null,tor:null,fall:null,truck:null,ufo:null,train:null,sleigh:null,herd:null,hoop:null,launch:null});KIND.hoop.need=HOOP.need;beamer.visible=sleighMesh.visible=false;for(const d of discs)d.visible=false;funnel.visible=false;for(const k of marks){k.t=0;k.m.visible=false}}
+function chaos(dt){const p=S.plan;const up=S.kind==='solo'?S.clock:S.kind==='knockout'?S.t:-1;while(p.length&&(up>=0?up>p[0][0]:S.clock<p[0][0])){const k=p.shift()[1];asif(focus(),()=>SHOWS[k]())}stepSky(dt);stepMarks(dt);stepTornado(dt);showTornado(dt);stepBoss(dt);stepTrain(dt);stepUfo(dt);stepSleigh(dt);stepHerd(dt);stepHoop(dt);stepLaunch(dt);shows(dt)}
+function shows(dt){showTrain(dt);showUfo();showSleigh(dt);showHerd(dt);showHoop();showLaunch(dt)}
 
 /* ───────── The ladder, the most wanted, and Knockout ───────── */
 function rank(){ // anyone with good scores from before the ladder starts part-way up
   let v=store.get('rank','');if(v===''){const b=Math.max(+store.get('battle2',0),+store.get('mayhem',0));v=b>30000?5:b>15000?4:b>6000?3:b?2:0;store.set('rank',v)}return clamp(+v||0,0,RANKS.length-1)}
-function climb(place,lead){const old=rank(),now=clamp(old+(place===1?lead>=2?2:1:place>=7?-1:0),0,RANKS.length-1);store.set('rank',now);
+function climb(place,lead){const old=rank(),now=clamp(old+(place===1?lead>=2?2:1:place>=holes.length-1&&place>3?-1:0),0,RANKS.length-1);store.set('rank',now);
   return now>old?`Up to rank ${now+1}, ${RANKS[now]}. Expect tougher rivals.`:now<old?`Down to rank ${now+1}, ${RANKS[now]}. Rivals ease off a little.`:place===1?`Top of the ladder: ${RANKS[now]}. Nobody is above you.`:`Still rank ${now+1}, ${RANKS[now]}. Come first to move up.`}
 const ranking=()=>[...holes].sort((a,b)=>(b.outAt||1e9)-(a.outAt||1e9)||b.score-a.score);
 function wanted(dt){ // whoever runs away with it becomes everyone's target
   if(S.kind==='knockout'||S.kind==='teams'||(S.wantT-=dt)>0)return;S.wantT=.5;const [a,b]=ranking(),w=a.score>400&&a.score>b.score*1.35?a:null;if(w===S.wanted)return;S.wanted=w;
   if(!w||S.t-S.wantSaid<18)return;S.wantSaid=S.t;everyone(()=>{if(w===me)say('Most wanted','You lead, so everyone is after you',1.8);else say(`Get ${w.name}!`,'Hits on the leader steal double',1.8)})}
-const plugs=Array.from({length:8},()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.16,56).translate(0,.03,0),new THREE.MeshStandardMaterial({color:'#a3a29b',roughness:.95}));m.visible=false;m.receiveShadow=true;scene.add(m);lit.push(m.material);return{m,r:0,s:0}});
+const plugs=Array.from({length:HOLES},()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.16,56).translate(0,.03,0),new THREE.MeshStandardMaterial({color:'#a3a29b',roughness:.95}));m.visible=false;m.receiveShadow=true;scene.add(m);lit.push(m.material);return{m,r:0,s:0}});
 function clearPlugs(){for(const p of plugs){p.r=0;p.m.visible=false}}
 function stepPlugs(dt){for(const p of plugs)if(p.r){p.s+=(p.r-p.s)*Math.min(1,dt*11);p.m.scale.set(p.s,1,p.s)}}
 function plugAt(x,z,r){const p=plugs.find(p=>!p.r);if(p){p.r=r;p.s=.1;p.m.visible=true;p.m.position.set(x,0,z)}}

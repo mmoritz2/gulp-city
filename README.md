@@ -1,6 +1,6 @@
 # Gulp City
 
-You are a hole. Ride around a seaside city, swallow everything that fits, grow, and spit it back at your rivals.
+You are a hole. Ride around a big seaside city with a fairground, a zoo, an airfield and a rocket pad, swallow everything that fits, grow, and spit it back at your rivals.
 
 **Play it here: https://mmoritz2.github.io/gulp-city/**
 
@@ -12,7 +12,7 @@ It runs in the browser on computers, phones and tablets. Nothing to install.
 2. Send the link (or read out the five letter code).
 3. Pick a game and press **Start**. Friends can also join halfway through.
 
-Up to eight people can play, on any mix of phones and computers, and computer holes fill the empty places. The person who started the room is the host: if they close the game, the room closes.
+Up to eight people can play, on any mix of phones and computers, and computer holes fill the empty places, twelve holes in all. The person who started the room is the host: if they close the game, the room closes.
 
 There is no game server. The players' browsers connect straight to each other, which means they can see each other's internet address, so share a room with people you know. [PeerJS](https://peerjs.com/) introduces the browsers to each other. Some work and school networks block this kind of connection.
 
@@ -34,8 +34,15 @@ Boost into a rival to steal their hat. If someone swallows you, hammer Spit to b
 - **Teams**: red against blue.
 - **Knockout**: last place is out, round after round.
 - **Mayhem**: random rules.
-- **Dares**: 12 mini games worth up to three stars each.
+- **Dares**: 15 mini games worth up to three stars each.
 - **Solo**: clear the whole city as fast as you can.
+
+## Things to look out for
+
+- The city is laid out differently every match. The map in the corner shows where everything is and darkens as it gets eaten.
+- Clear a whole block for a bonus.
+- Ten landmarks, from the carousel to the giant tower, each earn a star the first time you eat one.
+- Stampedes, a runaway Ferris wheel and a rocket launch turn up mid-match, along with trains, UFOs, a giant lizard and more.
 
 ## Running it yourself
 

@@ -1,23 +1,28 @@
 /* Dares: quick challenges with one odd rule each, and three stars to win on every one.
    n: what you need for one, two and three stars. v: how it is counted. lv: starting size. each: runs every step.
    foes, foeLv, rk: how many rivals, how big, how good. want: what a computer player should go for (used in testing). */
-const WHEELS=['car','taxi','van','bus','tanker','gold'],BUILT=['house','villa','shop','donut','flats','office','tower','station','stadium'];
+const WHEELS=['car','taxi','van','bus','tanker','gold'],BUILT=['house','villa','shop','donut','flats','office','tower','station','stadium','ctower','bigtop','megatower'];
 const tally=(m,ks)=>ks.reduce((n,k)=>n+(m.ate[k]||0),0),bites=m=>Object.values(m.ate).reduce((a,b)=>a+b,0);
 // call `f` again a moment after the last one has gone
 const again=(k,f,gap)=>dt=>{if(S[k])S.lull=gap;else if((S.lull-=dt)<=0){S.lull=gap;f()}};
 const DARES=[
-  {name:'Rush hour',rule:'Eat traffic. Nothing else counts.',unit:['vehicle','vehicles'],secs:45,lv:5,sky:'day',n:[20,38,56],v:m=>tally(m,WHEELS),want:o=>WHEELS.includes(o.k)},
-  {name:'Duck season',rule:'Catch the ducks as they fall.',unit:['duck','ducks'],secs:40,lv:3,sky:'gold',n:[20,32,44],v:m=>m.ate.duck||0,want:o=>o.k==='duck',plan:[[39.5,'ducks'],[31,'ducks'],[22,'ducks'],[13,'ducks']]},
+  {name:'Rush hour',rule:'Eat traffic. Nothing else counts.',unit:['vehicle','vehicles'],secs:45,lv:5,sky:'day',n:[24,44,62],v:m=>tally(m,WHEELS),want:o=>WHEELS.includes(o.k)},
+  {name:'Duck season',rule:'Catch the ducks as they fall.',unit:['duck','ducks'],secs:40,lv:3,sky:'gold',n:[24,38,50],v:m=>m.ate.duck||0,want:o=>o.k==='duck',plan:[[39.5,'ducks'],[31,'ducks'],[22,'ducks'],[13,'ducks']]},
   {name:'Small fry',rule:'Everyone is huge. Do not get eaten.',unit:['second','seconds'],secs:45.3,lv:1,sky:'night',n:[15,30,45],v:()=>S.lived,foes:5,foeLv:8,rk:3,frail:1,flat:1},
   {name:'Train robbery',rule:'Trains keep coming. Eat every car.',unit:['train car','train cars'],secs:60,lv:7,sky:'gold',n:[25,50,75],v:m=>tally(m,['loco','wagon']),want:o=>o.k==='wagon'||o.k==='loco',each:again('train',()=>train(),.8)},
-  {name:'Invasion',rule:'Shoot down one UFO after another.',unit:['UFO','UFOs'],secs:70,lv:5,sky:'night',n:[3,7,11],v:m=>m.downed,perks:['triple'],each:dt=>{feedDucks();if(S.ufo?.down&&(S.wreck+=dt)>2){S.ufo.o.st=3;S.ufo=null;S.wreck=0}else if(!S.ufo&&(S.lull-=dt)<=0){S.lull=.6;S.wreck=0;ufo()}}},
-  {name:'Wrecking ball',rule:'You are enormous. Eat buildings.',unit:['building','buildings'],secs:40,lv:12,sky:'day',n:[25,42,58],v:m=>tally(m,BUILT),want:o=>BUILT.includes(o.k)},
+  {name:'Invasion',rule:'Shoot down one UFO after another.',unit:['UFO','UFOs'],secs:70,lv:5,sky:'night',n:[4,8,13],v:m=>m.downed,perks:['triple'],each:dt=>{feedDucks();if(S.ufo?.down&&(S.wreck+=dt)>2){S.ufo.o.st=3;S.ufo=null;S.wreck=0}else if(!S.ufo&&(S.lull-=dt)<=0){S.lull=.6;S.wreck=0;ufo()}}},
+  {name:'Wrecking ball',rule:'You are enormous. Eat buildings.',unit:['building','buildings'],secs:40,lv:12,sky:'day',n:[30,55,76],v:m=>tally(m,BUILT),want:o=>BUILT.includes(o.k)},
   {name:'Mind the people',rule:'Eat anything, but each person costs you 5.',unit:['point','points'],secs:45,lv:3,sky:'rain',n:[45,80,115],v:m=>bites(m)-6*(m.ate.person||0),want:o=>o.k!=='person'},
   {name:'Sharpshooter',rule:'Endless ducks to spit. Hit the others.',unit:['hit','hits'],secs:45,lv:6,sky:'gold',n:[3,6,9],v:m=>m.hits,foes:7,foeLv:6,rk:2,each:()=>feedDucks()},
-  {name:'Hurricane',rule:'Your vortex keeps refilling. Eat the lot.',unit:['thing','things'],secs:40,lv:5,sky:'rain',n:[200,400,650],v:bites,each:dt=>{if(me.vor<=0)me.charge=Math.min(1,me.charge+dt*.45)}},
+  {name:'Hurricane',rule:'Your vortex keeps refilling. Eat the lot.',unit:['thing','things'],secs:40,lv:5,sky:'rain',n:[250,550,900],v:bites,each:dt=>{if(me.vor<=0)me.charge=Math.min(1,me.charge+dt*.45)}},
   {name:'Hat thief',rule:'Boost into rivals and take every hat.',unit:['hat','hats'],secs:60,lv:6,sky:'day',n:[3,5,7],v:m=>m.topHats,foes:7,foeLv:6,rk:3,perks:['rocket']},
-  {name:'Lizard season',rule:'Spit until she fits, then swallow her.',unit:['lizard','lizards'],secs:80,lv:6,sky:'night',n:[2,4,6],v:m=>m.ate.lizard||0,each:dt=>{feedDucks();LIZ(dt)}},
-  {name:'Special delivery',rule:'Catch the presents before they scatter.',unit:['present','presents'],secs:45,lv:3,sky:'snow',n:[35,60,90],v:m=>m.ate.gift||0,want:o=>o.k==='gift',each:again('sleigh',()=>sleigh(),.5)}];
+  {name:'Lizard season',rule:'Spit until she fits, then swallow her.',unit:['lizard','lizards'],secs:80,lv:6,sky:'night',n:[2,5,8],v:m=>m.ate.lizard||0,each:dt=>{feedDucks();LIZ(dt)}},
+  {name:'Special delivery',rule:'Catch the presents before they scatter.',unit:['present','presents'],secs:45,lv:3,sky:'snow',n:[40,75,120],v:m=>m.ate.gift||0,want:o=>o.k==='gift',each:again('sleigh',()=>sleigh(),.5)},
+  {name:'Stampede',rule:'The zoo keeps getting out. Eat the animals.',unit:['animal','animals'],secs:50,lv:7,sky:'gold',n:[50,100,150],v:m=>tally(m,PETS),want:o=>PETS.includes(o.k),each:dt=>nextHerd(dt)},
+  {name:'Spring clean',rule:'Clear whole blocks, benches and all.',unit:['block','blocks'],secs:45,lv:8,sky:'day',n:[4,9,15],v:m=>m.clears},
+  {name:'Skyline',rule:'Only skyscrapers count. Eat them all.',unit:['tower','towers'],secs:45,lv:14,sky:'night',n:[5,8,11],v:m=>tally(m,['tower','megatower']),want:o=>o.k==='tower'||o.k==='megatower'}];
+// a fresh herd two seconds after the last one is eaten, or after eleven seconds, clearing away whatever is left of it
+function nextHerd(dt){const T=S.herd;if(T&&T.t<11){S.lull=2;return}if(T){for(const o of T.list)if(o.st===0&&o.mv)o.st=3;S.herd=null;S.lull=0}if((S.lull-=dt)<=0){S.lull=2;stampede()}}
 const LIZ=again('boss',()=>lizard(),.8);
 // keeps your belly topped up with ducks to fire
 function feedDucks(){if(me.belly.length>=SPIT.room-1)return;const o=bring('duck',0,-300,0,'#ffffff',1.15);if(!o)return;o.st=3;o.held=1;me.belly.push(o)}

@@ -12,8 +12,8 @@ function nearby(h,f){everyone(()=>{if(close(h))f()})}
 // news for every other screen
 function cast(...ev){if(net.host)for(const l of net.links)if(l.hole)l.out.push(ev)}
 const r2=v=>Math.round(v*100)/100;
-function castAt(x,z,...ev){if(net.host)for(const l of net.links)if(l.hole&&l.out.length<160&&Math.hypot(l.hole.x-x,l.hole.z-z)<120)l.out.push(ev)}
-const unseen=(x,z)=>seat&&Math.hypot(seat.x-x,seat.z-z)>130&&seat.alive;
+function castAt(x,z,...ev){if(net.host)for(const l of net.links)if(l.hole&&l.out.length<160&&Math.hypot(l.hole.x-x,l.hole.z-z)<80+l.hole.r*6)l.out.push(ev)}
+const unseen=(x,z)=>seat&&Math.hypot(seat.x-x,seat.z-z)>90+seat.r*7&&seat.alive;
 
 const foes=(a,b)=>a!==b&&!(a.team&&a.team===b?.team);
 const folk=()=>{const l=holes.filter(h=>h.human&&!h.outAt),a=l.filter(h=>h.alive);return a.length?a:l};
@@ -49,6 +49,7 @@ function struggle(h){
 /* ───────── What everyone gets remembered for ───────── */
 const sumOf=(m,ks)=>ks.reduce((n,k)=>n+(m.ate[k]||0),0);
 const AWARDS=[ // [title, least needed, how much, what it says]
+  ['City planner',2,h=>h.clears,n=>`cleared ${n} whole blocks`],
   ['Hat thief',2,h=>h.snatched,n=>`stole ${n} hats`],['Escape artist',1,h=>h.broke,n=>`broke out of ${n===1?'a belly':n+' bellies'}`],['Punchbag',4,h=>h.struckN,n=>`was hit ${n} times`],
   ['Free lunch',2,h=>h.eatenN,n=>`was swallowed ${n} times`],['Hole eater',2,h=>h.holes,n=>`swallowed ${n} holes`],['Sharpshooter',4,h=>h.hits,n=>`landed ${n} hits`],['Goalkeeper',2,h=>h.swats,n=>`knocked back ${n} shots`],
   ['People person',12,h=>h.ate.person||0,n=>`ate ${n} people`],['Lumberjack',15,h=>sumOf(h,['tree','pine','palm','xmas','bigtree']),n=>`ate ${n} trees`],['Traffic warden',14,h=>sumOf(h,WHEELS),n=>`ate ${n} vehicles`],

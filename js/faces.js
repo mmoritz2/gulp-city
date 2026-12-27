@@ -4,8 +4,8 @@ const eyeGeo=(()=>{ // white, iris, pupil and a glint, looking down +z
   for(let n=0;n<p.count;n++){const a=Math.acos(clamp(p.getZ(n),-1,1));(a<.46?k:a<.62?i:w).toArray(c,n*3)}
   g.setAttribute('color',new THREE.BufferAttribute(c,3));return g})();
 const eyeMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.12}),lidMat=new THREE.MeshStandardMaterial({roughness:.55});lit.push(eyeMat,lidMat);
-const eyeMesh=new THREE.InstancedMesh(eyeGeo,eyeMat,16),lidMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1.09,26,12,0,TAU,0,Math.PI/2),lidMat,16);
-for(const m of [eyeMesh,lidMesh]){m.frustumCulled=false;m.castShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)}for(let i=0;i<16;i++)lidMesh.setColorAt(i,new Color('#fff'));
+const eyeMesh=new THREE.InstancedMesh(eyeGeo,eyeMat,HOLES*2),lidMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1.09,26,12,0,TAU,0,Math.PI/2),lidMat,HOLES*2);
+for(const m of [eyeMesh,lidMesh]){m.frustumCulled=false;m.castShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)}for(let i=0;i<HOLES*2;i++)lidMesh.setColorAt(i,new Color('#fff'));
 const fq=new THREE.Quaternion(),fe=new THREE.Euler(),fm=new Matrix4(),fp=new Vector3(),fs=new Vector3(),fc=new Color();
 function faces(dt){
   let n=0;const yaw=S.cam.yaw,cy=Math.cos(yaw),sy=Math.sin(yaw),shot=me&&S.mode==='play'?incoming(me):null;

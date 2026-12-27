@@ -1,13 +1,15 @@
 /* Tuning. Change these to change how the game feels. */
-const N=6, PITCH=40, HALF=N*PITCH/2, SHORE=140, LIMIT=136;             // city grid, in metres
-const RADII =[1.1,1.5, 2, 2.6,3.3,4.1, 5,  6, 7.2, 8.6,10.2, 12,  14, 16.5];  // hole radius at each size
-const GROWTH=[0,   8, 24, 55,110,200,340,560, 900,1400,2150,3300,5000,8000]; // food needed for each size
+const N=8, PITCH=40, HALF=N*PITCH/2, SHORE=HALF+20, LIMIT=HALF+16;       // city grid, in metres
+const HOLES=12;                                                          // how many holes in a full match
+const RADII =[1.1,1.5, 2, 2.6,3.3,4.1, 5,  6, 7.2, 8.6,10.2, 12,  14, 16.5, 19.5,  23,   27];  // hole radius at each size
+const GROWTH=[0,   8, 24, 55,110,200,340,540, 830,1230,1800,2600,3700,5400, 8200,12500,19000]; // food needed for each size
 const FIT=.95;                 // things with `need` under radius * FIT are helped down; bigger ones are left to the physics
 const BIGGER=1.12;             // how much wider a hole must be to swallow another hole
 const MATCH=120, MAYHEM=90;    // seconds in a battle, and in Mayhem
 const RUSH=20;                 // final seconds that count double
 const REGROW=[24,16];          // battles: eaten things return after base + random seconds
 const speedOf=r=>10.5+r*.75;
+const camOf=r=>22+Math.min(r,16.5)*5.7+Math.max(0,r-16.5)*4;             // how high the camera sits
 const BOOST={speed:1.75,drain:.62,refill:.05,perFood:.012}; // boost tank runs 0..1
 
 // Eat quickly to build a chain. Each step is [things in a row, score multiplier, seconds allowed between bites, shout]
@@ -18,17 +20,18 @@ const SPIT={room:5,cool:.28,speed:34,range:34};  // how many meals you can hold 
 const VORTEX={secs:3.2,warn:.9,reach:r=>13+r*1.9,bite:1.35,level:.97,drag:15,perFood:.0085,perHit:.1};
 const PICKS=[0,5,9];                             // you choose an upgrade at the start, then at these sizes
 const LIZARD={need:11,least:2.2};                // she shrinks from `need` to `least` as you hit her
-// What happens when. Battles and Mayhem count seconds left, the others count seconds played. A, B and C are drawn at random.
-const PLAN={battle:[[104,'A'],[86,'truck'],[68,'B'],[48,'lizard'],[30,'C']],
-  mayhem:[[84,'A'],[74,'truck'],[64,'B'],[52,'lizard'],[40,'C'],[28,'A'],[14,'B']],
-  knockout:[[13,'A'],[37,'B'],[61,'C']],
-  teams:[[104,'A'],[86,'truck'],[68,'B'],[48,'lizard'],[30,'C']],
-  solo:[[30,'A'],[70,'B'],[110,'lizard'],[150,'C'],[200,'A'],[250,'B'],[300,'C'],[350,'A']]};
+// What happens when. Battles and Mayhem count seconds left, the others count seconds played. A, B, C and D are drawn at random.
+const PLAN={battle:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[25,'D']],
+  mayhem:[[84,'A'],[75,'truck'],[66,'B'],[55,'lizard'],[44,'C'],[32,'D'],[18,'A']],
+  knockout:[[11,'A'],[32,'B'],[54,'C'],[76,'D']],
+  teams:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[25,'D']],
+  solo:[[30,'A'],[70,'B'],[110,'lizard'],[150,'C'],[200,'D'],[250,'A'],[300,'B'],[350,'C']]};
 
+const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k),fin=(v,d=0)=>Number.isFinite(v)?v:d;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2, lerp=(a,b,u)=>a+(b-a)*u;
 // The ladder. Win to go up one, win by double to go up two, finish in the last two to go down one.
 const RANKS=['Drain','Pothole','Manhole','Ditch','Quarry','Crater','Sinkhole','Canyon','Abyss','Black Hole'];
-const TILT={battle:0,mayhem:.75,knockout:-1,teams:.5};    // rungs added in each mode, because some are naturally easier
+const TILT={battle:-.8,mayhem:1.3,knockout:-1,teams:.5};    // rungs added in each mode, because some are naturally easier
 // How good rivals are, from u=0 on the bottom rung to u=1 at the top
 const TOUGH={
   pace:u=>[lerp(.62,.9,u),lerp(.82,1.06,u)],   // slowest and quickest rival, as a share of your top speed
@@ -45,12 +48,13 @@ const TOUGH={
 const RIVAL_SIGHT=r=>16+r*3;   // how far a rival can spot food
 // Everyone has a habit: how keen they are on hunting, spitting and power-ups
 const RIVALS=[['Pothole Pete','#ffd21f',{hunt:.7,spit:.7,grab:.7}],['Miss Chasm','#ff5fa2',{hunt:.6,spit:2,grab:.8}],['Void Floyd','#9b6bff',{hunt:1.8,spit:.8,grab:.8}],['Drain Brain','#39d0c0',{hunt:.7,spit:.9,grab:2.2}],
-  ['Doughnut Dan','#ff9d5c',{hunt:.5,spit:.6,grab:.7}],['Sinkerella','#7fd4ff',{hunt:1.1,spit:1.4,grab:1.2}],['Hungry Gary','#a7e05a',{hunt:1.4,spit:1.1,grab:1}]];
-const KNOCK={first:20,round:12,level:.78};     // seconds before the first knockout, seconds after that, and how far everyone is topped up towards the biggest
+  ['Doughnut Dan','#ff9d5c',{hunt:.5,spit:.6,grab:.7}],['Sinkerella','#7fd4ff',{hunt:1.1,spit:1.4,grab:1.2}],['Hungry Gary','#a7e05a',{hunt:1.4,spit:1.1,grab:1}],
+  ['Abyss Abby','#ff7a5c',{hunt:1.6,spit:1.3,grab:.6}],['Captain Cavity','#c8ff5a',{hunt:.9,spit:1.8,grab:1}],['Sir Gulpalot','#e8c07a',{hunt:1.2,spit:.6,grab:1.7}],['Nom Nom','#8fa3ff',{hunt:.4,spit:.5,grab:1.2}]];
+const KNOCK={first:18,round:9,level:.78};     // seconds before the first knockout, seconds after that, and how far everyone is topped up towards the biggest
 const RIMS=['#ff3d2e','#ffd21f','#2fc7ff','#ff5fa2','#7be04b','#ffffff'];
 
 // Hole insides, unlocked with stars from finishing goals
-const SKINS=[['Sinkhole',0],['Lava',2],['Whirlpool',5],['Deep space',9],['Treasure',14],['Monster',20]];
+const SKINS=[['Sinkhole',0],['Lava',2],['Whirlpool',5],['Deep space',9],['Treasure',14],['Monster',20],['Disco',26],['Black hole',34]];
 
 const POWERS={
   magnet:{name:'Magnet',secs:8,color:'#ff4438',tip:'Everything nearby slides in'},
@@ -78,6 +82,14 @@ const GOALS=[
   {t:'Blow up a tanker',n:1,v:m=>(m.ate.tanker||0)+(m.ate.station||0)},
   {t:'Chain 100 in a row',n:100,v:m=>m.bestChain},
   {t:'Reach size 10',n:10,v:m=>m.lv+1},
+  {t:'Reach size 14',n:14,v:m=>m.lv+1},
+  {t:'Clear 3 city blocks',n:3,v:m=>m.clears},
+  {t:'Eat a Ferris wheel',n:1,v:m=>(m.ate.wheel||0)+(m.ate.hoop||0)},
+  {t:'Eat 8 zoo animals',n:8,v:m=>PETS.reduce((n,k)=>n+(m.ate[k]||0),0)},
+  {t:'Eat the jet',n:1,v:m=>m.ate.jet||0},
+  {t:'Eat the rocket',n:1,v:m=>m.ate.rocket||0},
+  {t:'Eat 5 container stacks',n:5,v:m=>m.ate.stack||0},
+  {t:'Stop the runaway wheel',n:1,v:m=>m.ate.hoop||0,ev:'hoop'},
   {t:'Eat 40 trees',n:40,v:m=>['tree','pine','palm','xmas','bigtree'].reduce((n,k)=>n+(m.ate[k]||0),0)},
   {t:'Grab 4 power-ups',n:4,v:m=>m.powers},
   {t:'Swallow 2 rivals',n:2,v:m=>m.holes,battle:1},

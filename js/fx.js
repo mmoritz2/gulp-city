@@ -39,9 +39,9 @@ function moveBits(dt,holes){let n=0;for(let i=0;i<BITS;i++){const p=bits[i];if(p
   if(n)bitMesh.instanceMatrix.needsUpdate=true}
 
 /* headlight beams on the road after dark */
-const BEAMS=90,beamMesh=(()=>{const g=new THREE.PlaneGeometry(9,5).rotateX(-Math.PI/2).translate(6.4,0,0),m=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uNight:U.uNight,uH:U.uH},
+const BEAMS=130,beamMesh=(()=>{const g=new THREE.PlaneGeometry(9,5).rotateX(-Math.PI/2).translate(6.4,0,0),m=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uNight:U.uNight,uH:U.uH,uHN:U.uHN},
   vertexShader:'varying vec2 v;varying vec3 w;void main(){v=uv;vec4 p=instanceMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader:'varying vec2 v;varying vec3 w;uniform float uNight;uniform vec3 uH[8];void main(){for(int i=0;i<8;i++)if(distance(w.xz,uH[i].xy)<uH[i].z)discard;float y=abs(v.y-.5)*2.,a=smoothstep(.25+v.x*.75,.0,y)*pow(max(1.-v.x,0.),1.6)*smoothstep(0.,.08,v.x);gl_FragColor=vec4(vec3(1.,.86,.62)*a*.34*uNight,1.);}'}),BEAMS);m.frustumCulled=false;m.renderOrder=2;scene.add(m);return m})();
+  fragmentShader:'varying vec2 v;varying vec3 w;uniform float uNight;uniform int uHN;uniform vec3 uH['+HOLES+'];void main(){for(int i=0;i<uHN;i++)if(distance(w.xz,uH[i].xy)<uH[i].z)discard;float y=abs(v.y-.5)*2.,a=smoothstep(.25+v.x*.75,.0,y)*pow(max(1.-v.x,0.),1.6)*smoothstep(0.,.08,v.x);gl_FragColor=vec4(vec3(1.,.86,.62)*a*.34*uNight,1.);}'}),BEAMS);m.frustumCulled=false;m.renderOrder=2;scene.add(m);return m})();
 function beams(cx,cz,reach){let n=0;if(sky.night>.3)for(const L of loops)for(const c of L.cars){const o=c.o;if(n>=BEAMS||Math.hypot(o.x-cx,o.z-cz)>reach+8)continue;const f=c.len/2-2.1;beamMesh.setMatrixAt(n++,bm.set(c.dx,0,-c.dz,o.x+c.dx*f,0,1,0,.04,c.dz,0,c.dx,o.z+c.dz*f,0,0,0,1))}
   beamMesh.count=n;beamMesh.visible=n>0;beamMesh.instanceMatrix.needsUpdate=true}
 
