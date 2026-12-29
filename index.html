@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gulp City</title>
-<meta name="claude:search" content="A 3D arcade game where you steer a sinkhole around a big seaside city with a fairground, a zoo, an airfield and a rocket pad, swallow whatever tips in, then spit it back out at rival holes. Things topple and jam with real physics. Boost into rivals to steal their hats, pick upgrades mid-match, charge up a vortex that drags the whole street in, and chase a runaway train, an animal stampede or a loose Ferris wheel, shoot down a UFO, or gulp a rocket before it launches. Take on fifteen quick dares, or play on a snow day while a sleigh drops presents. Two-minute battles against eleven rivals who hunt, spit back and get tougher as you climb a ten-rank ladder, a Knockout mode where last place gets filled in, 90 seconds of Mayhem, or a solo clear. Play online with friends by sending them a link: Battle, Teams, Knockout and Mayhem for up to eight people, with computer holes filling the gaps. The city is laid out differently every match, with a corner map, whole blocks to clear and ten landmarks to collect. Rubber duck rain, meteor showers, tornadoes, a gold truck and a giant lizard to weaken and swallow. Boost, chains, power-ups, exploding fuel tankers, goals and unlockable hole insides. Similar to hole.io style games.">
+<meta name="claude:search" content="A 3D arcade game where you steer a sinkhole around a big seaside city with a fairground, a zoo, an airfield and a rocket pad, swallow whatever tips in, then spit it back out at rival holes. Things topple and jam with real physics. Boost into rivals to steal their hats, pick upgrades mid-match, charge up a vortex that drags the whole street in, and chase a runaway train, an animal stampede or a loose Ferris wheel, shoot down a UFO, or gulp a rocket before it launches. Fight ten giant boss holes, burst a hopping piñata, combine upgrades into super upgrades, and share your score on a new daily city. Take on fifteen quick dares, or play on a snow day while a sleigh drops presents. Two-minute battles against eleven rivals who hunt, spit back and get tougher as you climb a ten-rank ladder, a Knockout mode where last place gets filled in, 90 seconds of Mayhem, or a solo clear. Play online with friends by sending them a link: Battle, Boss fights, Teams, Knockout and Mayhem for up to eight people, with computer holes filling the gaps. The city is laid out differently every match, with a corner map, whole blocks to clear and ten landmarks to collect. Rubber duck rain, meteor showers, tornadoes, a gold truck and a giant lizard to weaken and swallow. Boost, chains, power-ups, exploding fuel tankers, goals and unlockable hole insides. Similar to hole.io style games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='11' width='42' height='42' rx='6' transform='rotate(45 32 32)' fill='%23ffd21f' stroke='%2317120e' stroke-width='4'/%3E%3Cellipse cx='32' cy='34' rx='15' ry='9' fill='%2317120e'/%3E%3Ccircle cx='27' cy='24' r='4' fill='%2317120e'/%3E%3Ccircle cx='37' cy='24' r='4' fill='%2317120e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;800;900&display=swap">
@@ -60,9 +60,9 @@ button{cursor:pointer;touch-action:manipulation}
 #spit.ready{opacity:1}#spit b{display:block;font-size:19px;font-weight:900;line-height:1.1}#spit span{font-size:14px;font-weight:600}#spit kbd{font:inherit;font-size:14px;border:2px solid #fff;border-radius:5px;padding:1px 6px 0;margin-left:5px}
 #spit div{display:flex;gap:4px;margin-top:6px}#spit i{flex:0 1 16px;height:6px;border-radius:4px;background:rgba(255,255,255,.28)}#spit .f{background:#ffb01c}
 #bossbar{position:fixed;left:50%;top:92px;transform:translateX(-50%);width:min(320px,70vw);text-align:center;color:#fff;font-weight:900;font-size:18px;pointer-events:none;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
-#bossbar div{height:12px;border:3px solid var(--ink);border-radius:9px;background:rgba(18,20,28,.6);overflow:hidden;margin-top:2px}#bossbar i{display:block;height:100%;background:#2ee6c4;transition:width .25s}#bossbar.fits{color:#ffe27a}#bossbar.risk{color:#ff8d7a}#bossbar.risk i{background:#ff3d2e}#board .wanted{color:#ffd9a0}
+#bossbar div{height:12px;border:3px solid var(--ink);border-radius:9px;background:rgba(18,20,28,.6);overflow:hidden;margin-top:2px}#bossbar i{display:block;height:100%;background:#2ee6c4;transition:width .25s}#bossbar.king{width:min(440px,74vw);font-size:22px}#bossbar.king div{height:16px}#bossbar.king i{background:var(--k)}#bossbar.king.fits i{background:#ffe27a}#bossbar.fits{color:#ffe27a}#bossbar.risk{color:#ff8d7a}#bossbar.risk i{background:#ff3d2e}#board .wanted{color:#ffd9a0}
 #rung{font-weight:800}#pips{display:flex;gap:4px;margin-top:5px}#pips i{width:17px;height:8px;border-radius:3px;border:2px solid var(--ink)}#pips .f{background:var(--ink)}#erank{font-weight:800}
-body:has(#bossbar:not([hidden])) #chips{top:150px}
+body:has(#bossbar:not([hidden])) #chips{top:20px;left:calc(50% + 72px);transform:none}
 #vortex{position:fixed;z-index:2;left:180px;bottom:16px;border:3px solid #fff;border-radius:11px;background:rgba(18,20,28,.72);color:#fff;padding:8px 14px 9px;text-align:left;min-width:138px;font:inherit;opacity:.75;touch-action:none}
 #vortex b{display:block;font-size:19px;font-weight:900;line-height:1.1}#vortex span{font-size:14px;font-weight:600}#vortex kbd{font:inherit;font-size:14px;border:2px solid currentColor;border-radius:5px;padding:1px 6px 0;margin-left:5px}
 #vortex div{height:6px;margin-top:6px;border-radius:4px;background:rgba(255,255,255,.28);overflow:hidden}#vortex i{display:block;height:100%;width:var(--v,0%);background:#c08bff}
@@ -73,6 +73,7 @@ body:has(#bossbar:not([hidden])) #chips{top:150px}
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:22px}
 .card{position:relative;display:flex;flex-direction:column;gap:12px;padding:20px 18px 18px;text-align:left;font-weight:600;line-height:1.35}.card svg{width:56px;height:56px;stroke-width:1.9}.card b{display:block;font-size:24px;font-weight:900;line-height:1.1;margin-bottom:5px}
 .card kbd{position:absolute;right:14px;top:14px;font:inherit;font-weight:800;border:2px solid #fff;border-radius:6px;padding:2px 9px 0}
+.card em{display:block;margin-top:9px;font-style:normal;font-size:14px;font-weight:700;line-height:1.25;opacity:.85}.card.super{background:#7a35e0;outline-color:#7a35e0}.card.super em{opacity:1;color:#ffe27a;font-weight:900;font-size:17px}.card.super:hover{background:#8f4bf0;outline-color:#8f4bf0}#perks .super svg{stroke:#ffd21f}
 .card:hover{background:#1267c2;outline-color:#1267c2;transform:translateY(-4px)}
 @media(max-width:700px){#cards{grid-template-columns:minmax(0,340px);gap:18px}.card{flex-direction:row;align-items:center;gap:16px;padding:13px 16px 12px}.card svg{flex:none;width:44px;height:44px}.card b{font-size:21px}}
 #tags .hurt{background:#7a4a12}#tags .says{font-size:17px;border-radius:12px;background:#fff;color:#17120e}
@@ -140,10 +141,12 @@ legend{padding:0;font-weight:800;margin-bottom:5px}
 #enext:not([hidden])~.pair .main{background:#fff;color:var(--ink)}#ate:empty{display:none}
 .works.wide{width:min(100%,690px)}.bar{display:flex;justify-content:space-between;align-items:center;gap:16px}.bar .go{width:auto;margin:0;padding:7px 18px 4px}.bar .go b{font-size:18px}
 #dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:13px}
+#bgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:13px}.bossc{position:relative;padding-top:51px!important}.bossc::before{content:"";position:absolute;left:11px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--ink);border:6px solid var(--c)}.bossc strong{font-weight:900}.bossc:disabled::before{border-color:#8d877f;background:#8d877f}
+.go.boss{background:#8f1d2c;color:#fff}.go.today{background:#ffe27a}.sky{display:flex!important;align-items:center;gap:12px}.sky select{flex:1;margin-top:0!important}
 .go.dare{margin:0;padding:10px 12px 9px;display:flex;flex-direction:column;gap:5px;font-size:14px}.dare b{font-size:18px;line-height:1.1}.dare>span:nth-child(2){flex:1}.dare.full{background:#ffe9ad}
-#hats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}#hats label{cursor:pointer}#hats input{position:absolute;opacity:0;width:1px;height:1px}
+#hats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}#hats label{cursor:pointer}#hats input{position:absolute;opacity:0;width:1px;height:1px}
 #hats i{display:block;position:relative;border:3px solid var(--ink);border-radius:9px;background:#fff;aspect-ratio:1}#hats img{display:block;width:100%;height:100%}#hats input:checked+i{background:#ffe27a;box-shadow:0 0 0 3px var(--ink)}#hats input:focus-visible+i{outline:3px solid #fff;outline-offset:4px}
-#hats .lock{cursor:default}#hats .lock img{filter:brightness(0);opacity:.28}#hats b{position:absolute;right:5px;bottom:1px;font-size:15px;font-style:normal;font-weight:900}
+#hats .lock{cursor:default}#hats .boss b{color:#c8201c}#hats .lock img{filter:brightness(0);opacity:.28}#hats b{position:absolute;right:3px;bottom:0;font-size:15px;font-style:normal;font-weight:900}
 #estar{margin-top:12px}#estar svg{width:54px;height:54px;stroke-width:1.6}
 .go:hover{transform:translateY(-2px)}.go:active{transform:translateY(2px)}
 .how{font-size:15px}
@@ -156,22 +159,22 @@ legend{padding:0;font-weight:800;margin-bottom:5px}
 @media(max-width:700px){
   #hud{padding:12px 10px;gap:12px}
   #me{padding:7px 9px 9px}#me b{font-size:20px}#me p{font-size:14px}
-  #goals{font-size:13px;padding:6px 8px 4px;width:196px;position:absolute;left:10px;top:138px}#chips{top:112px;left:auto;right:10px;transform:none;flex-direction:column;gap:5px}#chain{bottom:20px;left:18px;transform:none;width:130px}
-  #boost{bottom:88px}#spit{bottom:192px}#vortex{bottom:296px}#bossbar{top:206px}body:has(#bossbar:not([hidden])) #chips{top:112px}#msg{top:27%}body:has(#bossbar:not([hidden])) #msg{top:262px}
+  #goals{font-size:13px;padding:6px 8px 4px;width:196px;position:absolute;left:10px;top:138px}#chips,body:has(#bossbar:not([hidden])) #chips{top:auto;bottom:100px;left:18px;transform:none;flex-direction:column;gap:5px}#chain{bottom:20px;left:18px;transform:none;width:130px}
+  #boost{bottom:88px}#spit{bottom:192px}#vortex{bottom:296px}#bossbar{top:206px}#msg{top:27%}body:has(#bossbar:not([hidden])) #msg{top:262px}
   #clock{font-size:24px;padding:5px 9px 2px}
   #board{font-size:13px;padding:6px 8px 5px}#right{gap:13px}#radar{width:96px;height:96px}
   .top p:not(#rung){display:none}
   .screen{justify-content:center;align-items:flex-end;padding:64px 20px 14px}.screen::before{left:20%}.screen::after{left:auto;right:20%}
   body:has(.screen:not([hidden])) #tools{top:10px;bottom:auto}
-  #dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.go.dare{padding:9px 10px 8px}.go.dare b{font-size:16.5px}
+  #dgrid,#bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.go.dare{padding:9px 10px 8px}.go.dare b{font-size:16.5px}
   .works{padding:16px 18px 18px;margin:auto 0 6px}.top svg{width:80px;height:80px}
   label.f{margin-top:12px}.go{margin-top:9px;padding:7px 14px 5px}.go b{font-size:20px}.three{gap:8px}.three .go b{font-size:16px}.three .go{font-size:14px;padding-left:9px;padding-right:4px}#pcodeb{font-size:29px}#proom .go{padding-left:13px;padding-right:13px}.how.keys{display:none}
-  #pick.live{inset:236px auto auto 10px;width:152px}#pick.live h2{font-size:16px}#pick.live .card span,#pick.live .card kbd{display:none}#pick.live .card{padding:7px 8px 6px}#pick.live .card svg{width:28px;height:28px}#pick.live .card b{font-size:15px;margin:0}#pick.live #cards{gap:13px}
+  #pick.live{inset:236px auto auto 10px;width:152px}#pick.live h2{font-size:16px}#pick.live .card span,#pick.live .card kbd,#pick.live .card:not(.super) em{display:none}#pick.live .card em{margin:0}#pick.live .card{padding:7px 8px 6px}#pick.live .card svg{width:28px;height:28px}#pick.live .card b{font-size:15px;margin:0}#pick.live #cards{gap:13px}
 }
 @media(max-width:700px){body:has(#paused:not([hidden])) #right{visibility:hidden}}
 @media(max-height:760px) and (min-width:701px){body:has(#pick.live:not([hidden])) #radar{visibility:hidden}}
 /* a phone held sideways: the round buttons go side by side, clear of the scoreboard */
-@media(pointer:coarse) and (max-height:500px) and (min-width:701px){#radar{position:fixed;left:18px;bottom:18px;width:104px;height:104px}body:has(#pick.live:not([hidden])) #goals{display:none}#spit{right:122px;bottom:84px}#vortex{right:16px;bottom:188px}#pick.live{inset:auto auto 12px 12px;width:152px}#pick.live h2{font-size:16px}#pick.live .card span,#pick.live .card kbd{display:none}#pick.live .card{padding:7px 8px 6px}#pick.live .card svg{width:28px;height:28px}#pick.live .card b{font-size:15px;margin:0}#pick.live #cards{gap:13px}}
+@media(pointer:coarse) and (max-height:500px) and (min-width:701px){#chips,body:has(#bossbar:not([hidden])) #chips{top:auto;bottom:18px;left:134px;transform:none}#bossbar{top:66px}#bossbar.king{width:310px;font-size:18px}body:has(#bossbar:not([hidden])) #msg{top:112px}#radar{position:fixed;left:18px;bottom:18px;width:104px;height:104px}body:has(#pick.live:not([hidden])) #goals{display:none}#spit{right:122px;bottom:84px}#vortex{right:16px;bottom:188px}#pick.live{inset:auto auto 12px 12px;width:152px}#pick.live h2{font-size:16px}#pick.live .card span,#pick.live .card kbd,#pick.live .card:not(.super) em{display:none}#pick.live .card em{margin:0}#pick.live .card{padding:7px 8px 6px}#pick.live .card svg{width:28px;height:28px}#pick.live .card b{font-size:15px;margin:0}#pick.live #cards{gap:13px}}
 body:has(.screen:not([hidden])) #tauntb,.watching #tauntb,.watching #boost,.watching #spit,.watching #vortex,.watching #goals{display:none}
 @media(min-width:701px) and (max-height:760px){.top p:not(#rung){display:none}.works{padding:11px 22px 12px}.top svg{width:72px;height:72px}label.f{margin-top:8px}fieldset{margin-top:7px}.go{margin-top:9px;padding:7px 16px 5px}#how{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.go:hover{transform:none}}
@@ -225,10 +228,11 @@ body:has(.screen:not([hidden])) #tauntb,.watching #tauntb,.watching #boost,.watc
     </div>
     <button id="battle" class="go main"><b>Battle</b>Two minutes. Most points wins.</button>
     <button id="partyb" class="go friends"><b>Play with friends</b>Send a link and play online.</button>
-    <div class="three"><button id="teams" class="go"><b>Teams</b>Red against blue.</button><button id="knockout" class="go"><b>Knockout</b>Last place is out.</button><button id="mayhem" class="go"><b>Mayhem</b>Random rules.</button></div>
-    <div class="two"><button id="daresb" class="go"><b>Dares</b><span id="dareline">15 mini games.</span></button><button id="solo" class="go"><b>Solo</b>Clear the city fast.</button></div>
-    <div class="two foot"><label class="f" for="sky">Weather<select id="sky"><option value="any">Surprise me</option><option value="day">Clear midday</option><option value="gold">Golden hour</option><option value="snow">Snow day</option><option value="rain">Heavy rain</option><option value="night">Midnight</option></select></label><button id="lookb" class="go"><b>Your hole</b>Hat and colour</button></div>
-    <p class="how" id="how">Steer with the mouse or WASD, and hold the button or Shift to boost. E spits what you ate, Q sets off your vortex, T taunts. Boost into a rival to steal their hat.</p>
+    <div class="two"><button id="bossb" class="go boss"><b>Boss fights</b><span id="bossline">Ten to beat.</span></button><button id="daily" class="go today"><b>Daily city</b><span id="dailyline">New today.</span></button></div>
+    <div class="three"><button id="teams" class="go"><b>Teams</b>Red or blue.</button><button id="knockout" class="go"><b>Knockout</b>Last is out.</button><button id="mayhem" class="go"><b>Mayhem</b>Odd rules.</button></div>
+    <div class="three"><button id="daresb" class="go"><b>Dares</b><span id="dareline">15 games.</span></button><button id="solo" class="go"><b>Solo</b>Eat it all.</button><button id="lookb" class="go"><b>Your hole</b>Dress up.</button></div>
+    <label class="f sky" for="sky">Weather<select id="sky"><option value="any">Surprise me</option><option value="day">Clear midday</option><option value="gold">Golden hour</option><option value="snow">Snow day</option><option value="rain">Heavy rain</option><option value="night">Midnight</option></select></label>
+    <p class="how" id="how">Steer with the mouse or WASD. Hold the button or Shift to boost, and boost into rivals to steal hats. E spits, Q sets off your vortex, T taunts.</p>
     <p class="how" id="best" hidden></p>
   </div>
 </main>
@@ -253,7 +257,7 @@ body:has(.screen:not([hidden])) #tauntb,.watching #tauntb,.watching #boost,.watc
   <div id="pin" hidden>
     <div id="proom"><div><span>Room code</span><b id="pcodeb"></b></div><button id="pshare" class="go"><b>Copy link</b></button></div>
     <ul id="plist"></ul>
-    <div class="two" id="pset"><label class="f" for="pkind">Game<select id="pkind"><option value="battle">Battle</option><option value="teams">Teams</option><option value="knockout">Knockout</option><option value="mayhem">Mayhem</option></select></label><label class="f" for="pbots">Computer holes<select id="pbots"><option value="none">None</option><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label></div>
+    <div class="two" id="pset"><label class="f" for="pkind">Game<select id="pkind"><option value="battle">Battle</option><option value="teams">Teams</option><option value="knockout">Knockout</option><option value="mayhem">Mayhem</option><option value="boss">Boss fight</option></select></label><label class="f" for="pbots">Computer holes<select id="pbots"><option value="none">None</option><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label></div>
     <p id="pwait"></p>
     <button id="pgo" class="go main"><b>Start</b></button>
   </div>
@@ -262,8 +266,12 @@ body:has(.screen:not([hidden])) #tauntb,.watching #tauntb,.watching #boost,.watc
   <div class="bar"><h2>Dares</h2><button id="dback" class="go"><b>Back</b></button></div>
   <p id="dsum"></p><div id="dgrid"></div>
 </div></div>
+<div id="bosses" class="screen" hidden><div class="works wide">
+  <div class="bar"><h2>Boss fights</h2><button id="bback" class="go"><b>Back</b></button></div>
+  <p id="bsum"></p><div id="bgrid"></div>
+</div></div>
 <div id="paused" class="screen" hidden><div class="works"><h2 id="ptext">Paused</h2><p id="pnote" hidden>The match carries on while this is open.</p><button id="resume" class="go main"><b>Keep eating</b></button><button id="quit" class="go"><b>Back to menu</b></button></div></div>
-<div id="end" class="screen" hidden><div class="works"><h2 id="etitle"></h2><div id="estar" hidden></div><p id="esub"></p><p id="erank"></p><ol id="rank"></ol><ul id="eawards" aria-label="Awards"></ul><p id="ate"></p><ul id="egoals"></ul><p id="estars"></p><button id="enext" class="go main" hidden><b></b></button><div class="pair"><button id="again" class="go main"><b>Play again</b></button><button id="tomenu" class="go"><b>Menu</b></button></div><p id="ewait" hidden>The host can start the next match.</p></div></div>
+<div id="end" class="screen" hidden><div class="works"><h2 id="etitle"></h2><div id="estar" hidden></div><p id="esub"></p><p id="erank"></p><ol id="rank"></ol><ul id="eawards" aria-label="Awards"></ul><p id="ate"></p><ul id="egoals"></ul><p id="estars"></p><button id="enext" class="go main" hidden><b></b></button><button id="eshare" class="go friends" hidden><b>Share your score</b></button><div class="pair"><button id="again" class="go main"><b>Play again</b></button><button id="tomenu" class="go"><b>Menu</b></button></div><p id="ewait" hidden>The host can start the next match.</p></div></div>
 
 <script>
 /* A file that fails to arrive would leave the game half working, so load the page again, and if that fails twice say so */
@@ -278,6 +286,7 @@ addEventListener('load',()=>{if(!window.missing)try{sessionStorage.removeItem('g
 <script src="js/look.js"></script>
 <script src="js/models.js"></script>
 <script src="js/sights.js"></script>
+<script src="js/treats.js"></script>
 <script src="js/city.js"></script>
 <script src="js/crowd.js"></script>
 <script src="js/fx.js"></script>
@@ -290,6 +299,8 @@ addEventListener('load',()=>{if(!window.missing)try{sessionStorage.removeItem('g
 <script src="js/events.js"></script>
 <script src="js/faces.js"></script>
 <script src="js/dares.js"></script>
+<script src="js/daily.js"></script>
+<script src="js/bosses.js"></script>
 <script src="js/radar.js"></script>
 <script src="js/game.js"></script>
 <script src="js/party.js"></script>

@@ -13,7 +13,7 @@ function fromHost(m){
   if(Array.isArray(m.e))for(const e of m.e)if(Array.isArray(e)&&own(SHOW,e[0]))try{SHOW[e[0]](...e.slice(1))}catch{}
   feed.q.push(m);if(document.hidden&&feed.q.length>100)while(feed.q.length)apply(feed.q.shift())}
 function begin(t){
-  if(!own(PLAYS,t.kind)||!own(SKIES,t.sky)||!Array.isArray(t.who)||t.who.length<1||t.who.length>HOLES||!t.who[t.you])return;clearFeed();const i=t.you|0;
+  if(!own(PLAYS,t.kind)||!own(SKIES,t.sky)||!Array.isArray(t.who)||t.who.length<1||t.who.length>HOLES||!t.who[t.you])return;clearFeed();const i=t.you|0;S.bossAt=clamp(fin(t.boss)|0,0,BOSSES.length-1);if(t.kind==='boss'&&![1,2].every(n=>t.who.some(p=>p?.team===n)))return;
   start(t.kind,-1,{seed:fin(t.seed)|0,sky:t.sky,twist:own(TWISTS,t.twist)?t.twist:'',you:i,evs:Array.isArray(t.evs)?t.evs.map(String):[],who:t.who.map(p=>({...tidyLook(p),ai:!!p.ai,team:[0,1,2].includes(p.team)?p.team:0}))})}
 const born=c=>{const [,id,k,s,...rgb]=c;if(!own(KIND,k)||!KIND[k].mesh)return;let o=objs[id];if(!o){if(id!==objs.length||KIND[k].list.length>=KIND[k].mesh.instanceMatrix.count)return;o=add(k,0,-300);KIND[o.k].list.push(o);o.extra=1;o.st=3}
   if(o.extra&&o.k===k){o.s=clamp(fin(s,1),.2,3);o.c=rgb.map(v=>fin(v,1));o.y=o.d.h*o.s/2}};
@@ -24,7 +24,7 @@ const SHOW={
   cards:(ks,f,n)=>{ks=ks.filter(k=>own(PERKS,k)).slice(0,3);if(ks.length)cards(ks,!!f,clamp(fin(n,9),1,30))},gained:k=>{if(own(PERKS,k))gained(k)},
   dust:(x,z,r,n,p,c)=>dust(fin(x),fin(z),fin(r,1),few(n),fin(p,1),hue(c)),sparks:(x,y,z,n,c,p)=>sparks(fin(x),fin(y),fin(z),few(n),hue(c),fin(p,1)),fireball:(x,z,r,p)=>fireball(fin(x),fin(z),fin(r,1),clamp(fin(p,1),.1,2)),rubble:(x,z,r,n,c,p)=>rubble(fin(x),fin(z),fin(r,1),few(n),hue(c),fin(p,1)),
   talk:(i,t,s)=>{if(hole(i))talk(hole(i),line(t),clamp(fin(s,1),.2,4))},hop:i=>{hole(i).hop=1},hats:(a,b,n)=>giveHats(hole(a),hole(b),clamp(fin(n),0,99)),
-  sight:k=>{if(own(LANDMARKS,k))sight(k)},item:(n,k,x,z)=>{if(own(POWERS,k)&&S.items.length<40)placeItem(n,k,fin(x),fin(z))},took:n=>{const it=S.items.find(i=>i.n===n);if(it)it.t=0},ring:(x,z,t)=>ringAt(fin(x),fin(z),clamp(fin(t,1),.1,4)),
+  sight:k=>{if(own(LANDMARKS,k))sight(k)},item:(n,k,x,z)=>{if(own(POWERS,k)&&S.items.length<40)placeItem(n,k,fin(x),fin(z))},took:n=>{const it=S.items.find(i=>i.n===n);if(it)it.t=0},ring:(x,z,t,r,s)=>ringAt(fin(x),fin(z),clamp(fin(t,1),.1,4),clamp(fin(r,2.2),.5,60),clamp(fin(s,5),-60,60)),
   eaten:(b,a)=>{hole(b).killer=hole(a);hole(b).mash=0},plug:(x,z,r)=>plugAt(fin(x),fin(z),clamp(fin(r,1),1,30)),out:(i,x,z,r)=>{const h=hole(i);h.outAt=S.t||.01;h.alive=false;h.killer=null;plugAt(fin(x),fin(z),Math.max(1.2,fin(r,1)*1.12))},
   who:(i,name,c,k,p)=>{const h=hole(i);if(h===seat)return;h.human=!!p;dress(h,tidyLook({name,color:c,skin:k}))},shot:(id,a,b,x,y,z,vx,vy,vz)=>{const o=objs[id];if(o)o.fired={h:hole(a),T:hole(b)||null,t:0}}};
 function fromHostFast(b){
@@ -56,6 +56,7 @@ function apply(m){
   if('train'in w)S.train=w.train?{dx:fin(w.train[0]),dz:fin(w.train[1]),toot:S.train?.toot||0,cars:w.train.slice(2,12).map(o_).filter(Boolean)}:null;
   if('herd'in w)S.herd=w.herd?{dx:fin(w.herd[0]),dz:fin(w.herd[1]),list:w.herd.slice(2,24).map(o_).filter(Boolean)}:null;if('hoop'in w)S.hoop=w.hoop&&o_(w.hoop[0])?{o:o_(w.hoop[0])}:null;if(w.hoop)KIND.hoop.need=fin(w.hoop[1],HOOP.need);
   if('lc'in w)S.launch=w.lc&&o_(w.lc[0])?{o:o_(w.lc[0]),t:fin(w.lc[1]),go:w.lc[2]?1:0}:null;
+  if('pin'in w)S.pin=w.pin&&o_(w.pin[0])?{o:o_(w.pin[0]),hp:fin(w.pin[1]),max:fin(w.pin[2],1)}:null;if(w.kg&&S.king)Object.assign(S.king,{hp:fin(w.kg[0]),max:Math.max(1,fin(w.kg[1],1)),down:fin(w.kg[2])});
   if('truck'in w)S.truck=o_(w.truck)||null;if('tor'in w)S.tor=w.tor?{x:S.tor?.x??fin(w.tor[0]),z:S.tor?.z??fin(w.tor[1]),tx:fin(w.tor[0]),tz:fin(w.tor[1]),t:fin(w.tor[2])}:null;
   if('sl'in w){if(!w.sl)S.sleigh=null;else{const q={};['x','z','y','vx','vz','ry','t','hit','high'].forEach((k,i)=>q[k]=fin(w.sl[i]));if(S.sleigh&&dist(q,S.sleigh)<8)S.sleigh.hit=Math.max(S.sleigh.hit,q.hit);else S.sleigh=q}}
   if(w.fz){S.freeze=fin(w.fz[0]);S.freezer=hole(w.fz[1])||null}if('want'in w)S.wanted=hole(w.want)||null;if('rush'in w)S.rush=!!w.rush;if('len'in w)S.roundLen=Math.max(1,fin(w.len,1));
@@ -84,7 +85,7 @@ function follow(dt){
   for(const h of holes){
     const a=A.h[h.i],b=B.h[h.i],x=lerp(a.x,b.x,u)+a.vx*late,z=lerp(a.z,b.z,u)+a.vz*late,mine=h===seat,now=mine?last.h[h.i]:a;settle(h,dt);
     if(S.mode!=='over')h.score=now.score;h.lv=now.lv;h.mass=now.lv>=GROWTH.length-1?GROWTH[now.lv]:GROWTH[now.lv]+(GROWTH[now.lv+1]-GROWTH[now.lv])*now.u;h.boost=now.boost;h.charge=now.charge;h.stun=now.stun;if(now.hot)h.glow=Math.max(h.glow,1);
-    h.vor=now.vor>0?h.vor>0&&Math.abs(h.vor-now.vor)<.5?Math.max(.01,h.vor-dt):now.vor:0;for(const k of ['mega','magnet','turbo','small','ink','trade','safe'])h[k]=Math.max(0,h[k]-dt);if(h.chain&&(h.chainT-=dt)<0)h.chainT=0;
+    h.vor=now.vor>0?h.vor>0&&Math.abs(h.vor-now.vor)<.5?Math.max(.01,h.vor-dt):now.vor:0;for(const k of ['mega','magnet','turbo','small','ink','trade','safe','frenzy'])h[k]=Math.max(0,h[k]-dt);if(h.chain&&(h.chainT-=dt)<0)h.chainT=0;
     const back=!h.alive&&now.alive&&!h.outAt;if(!h.outAt)h.alive=now.alive;if(back){h.killer=null;h.x=now.x;h.z=now.z;F.track=mine?[]:F.track}
     if(mine){F.ghost={x,z};if(h.alive){h.r+=(now.r-h.r)*Math.min(1,dt*16);drive_(h,dt);if(Math.hypot(h.x-x,h.z-z)>16){h.x=now.x;h.z=now.z;F.track=[]}continue}drive_(h,dt)}
     h.r=mine?now.r:lerp(a.r,b.r,u);h.boosting=a.boosting;h.vx=a.vx;h.vz=a.vz;h.fx=a.fx;h.fz=a.fz;h.x=x;h.z=z;drag(h)}

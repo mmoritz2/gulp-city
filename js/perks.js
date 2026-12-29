@@ -2,7 +2,7 @@
 
 /* ───────── Vortex ───────── */
 const spinning=h=>h.alive&&h.vor>0&&h.vor<=VORTEX.secs;                 // rivals wind up first, so you get a warning
-const maw=h=>h.r*FIT*(spinning(h)?VORTEX.bite:1);                      // the biggest thing this hole can take right now
+const maw=h=>h.r*FIT*(spinning(h)?VORTEX.bite:h.frenzy>0?1.15:1);                      // the biggest thing this hole can take right now
 const discMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:U.uT,c:{value:new Color()},k:{value:0},hole:{value:.3}},
   vertexShader:'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec2 v;uniform float uT,k,hole;uniform vec3 c;${NOISE}void main(){float d=length(v);if(d>1.||d<hole*.96)discard;float u=(d-hole)/(1.-hole),a=atan(v.y,v.x),s=a+log(d+.02)*3.4+uT*7.;
@@ -26,7 +26,7 @@ function tempted(h,dt){
 let whirl=[]; // holes with a vortex running
 function stepVortex(dt){
   S.vorT-=dt;whirl=[];
-  for(const h of holes){if(!h.alive)h.vor=0;if(h.vor<=0)continue;const warm=h.vor>VORTEX.secs;h.vor=Math.max(0,h.vor-dt);
+  for(const h of holes){if(!h.alive)h.vor=0;if(h.vor<=0)continue;const warm=h.vor>VORTEX.secs;h.vor=Math.max(0,h.vor-dt);if(h.vor<.4&&h.perks.eye&&!h.encore){h.encore=1;h.vor=VORTEX.secs}else if(!h.vor)h.encore=0;
     if(warm){if(h.vor<=VORTEX.secs)nearby(h,()=>sfx.vortex());continue}
     whirl.push(h);h.glow=Math.max(h.glow,1.4);const R=VORTEX.reach(h.r)+h.r,lim=maw(h);
     let n=0;for(const o of objs)if(o.st===0&&o.gr===1&&o.d.need<lim&&loose.length<150&&n<7&&dist(o,h)<R*(1.05-h.vor/VORTEX.secs*.5)){n++;loosen(o)}}
@@ -60,9 +60,19 @@ const PERKS={
   storm:{name:'Storm chaser',tip:'Your vortex charges twice as fast',i:'M12 12c0-2 3-2 3 .5S11 17 8 14.500 8 5 13 5s8.500 4 8 8.500S17 22 11 21.500'},
   quake:{name:'Heavy landing',tip:'Swallowing a building shakes others loose',i:'M1 13h5l2-7 4 13 3-10 2 4h6'},
   life:{name:'Slippery',tip:'Escape the first two times a rival swallows you',vs:1,i:'M4 15c3-10 12-11 15-4M20 4v7h-7M4 20h9'},
-  lucky:{name:'Lucky',tip:'Power-ups last twice as long',i:'M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300l-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z'}};
+  lucky:{name:'Lucky',tip:'Power-ups last twice as long',i:'M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300l-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z'},
+  // each of these is made of two others. Own both and you get it as well
+  works:{of:['triple','blast'],name:'Fireworks',tip:'Five shots at once, and every blast stuns rivals',i:'M12 9V2M12 15v7M9 12H2M15 12h7M14 10l5-5M10 10L5 5M14 14l5 5M10 14l-5 5'},
+  hoover:{of:['wide','reach'],name:'Hoover',tip:'Bigger things slide in, from much further away',i:'M2 4l10 9L22 4M6 13l6 6 6-6'},
+  dozer:{of:['rocket','quake'],name:'Juggernaut',tip:'Boosting flattens whatever is in front of you',i:'M2 7h11v8H2zM13 10h4l1 5M21 5v13M5 19h.1M11 19h.1'},
+  eye:{of:['storm','long'],name:'Eye of the storm',tip:'Your vortex lasts twice as long',i:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'},
+  highway:{of:['guard','thief'],vs:1,name:'Highwayman',tip:'Every hit also steals a hat',i:'M2 8q10-5 20 0v3q-1 6-6 5l-4-3-4 3q-5 1-6-5zM7 11h2M15 11h2'},
+  nine:{of:['life','lucky'],vs:1,name:'Nine lives',tip:'Escape the first nine times a rival swallows you',i:'M8 21c6-1 10-5 10-12a6 6 0 1 0-6 6c3 0 5-2 6-5'}};
+const SUPERS=Object.keys(PERKS).filter(k=>PERKS[k].of),superOf=k=>SUPERS.find(s=>PERKS[s].of.includes(k)),partner=k=>PERKS[superOf(k)].of.find(q=>q!==k);
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PERKS[k].i}"/></svg>`;
-const deal=(h,n)=>Object.keys(PERKS).filter(k=>!h.perks[k]&&!(S.kind==='solo'&&PERKS[k].vs)).sort(()=>Math.random()-.5).slice(0,n);
+// a few to choose from. One that would complete a pair you have started is usually among them
+function deal(h,n){const l=Object.keys(PERKS).filter(k=>!PERKS[k].of&&!h.perks[k]&&!(S.kind==='solo'&&PERKS[k].vs)).sort(()=>Math.random()-.5),i=l.findIndex(k=>h.perks[partner(k)]);if(i>=n&&Math.random()<.7)l.splice(Math.random()*n|0,0,...l.splice(i,1));return l.slice(0,n)}
+function fuse(h){for(const s of SUPERS)if(!h.perks[s]&&PERKS[s].of.every(k=>h.perks[k])){h.perks[s]=1;h.fused++;return s}return''}
 const PICK_SECS=12; // online the match can't wait, so an upgrade nobody chooses is chosen for them
 // alone, the world holds still until you choose; online the cards sit at the side while you play on
 function offer(h){
@@ -70,20 +80,22 @@ function offer(h){
   const secs=net.on?S.count>1?S.count:PICK_SECS:0;h.offer={ks,t:S.t+secs};if(!net.on)S.pick=h.offer;tell(h,()=>cards(ks,h.picked===0,secs))}
 function cards(ks,first,secs){
   if(sink){sink.push(['cards',ks,first,r2(secs)]);return}S.cards={ks,at:performance.now()};$('ptitle').textContent=first?'Pick your first upgrade':'Pick another upgrade';
-  $('cards').replaceChildren(...ks.map((k,i)=>{const b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');b.className='sign card';b.innerHTML=icon(k);t.textContent=PERKS[k].name;s.textContent=PERKS[k].tip;const d=document.createElement('div');d.append(t,s);b.append(d);if(!touch){const q=document.createElement('kbd');q.textContent=i+1;b.append(q)}b.onclick=()=>choose(i);return b}));
+  $('cards').replaceChildren(...ks.map((k,i)=>{const b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');b.className='sign card';b.innerHTML=icon(k);t.textContent=PERKS[k].name;s.textContent=PERKS[k].tip;const d=document.createElement('div'),q=partner(k),has=!!me.perks[q];d.append(t,s);if(S.kind!=='solo'||!PERKS[superOf(k)].vs){const e=document.createElement('em');e.textContent=has?`Makes ${PERKS[superOf(k)].name}!`:`With ${PERKS[q].name}: ${PERKS[superOf(k)].name}`;d.append(e);b.classList.toggle('super',has)}b.append(d);if(!touch){const q=document.createElement('kbd');q.textContent=i+1;b.append(q)}b.onclick=()=>choose(i);return b}));
   $('pick').classList.toggle('live',secs>0&&!first);$('ptime').hidden=!secs;$('ptime').style.setProperty('--s',secs+'s');$('pick').hidden=false;if(!secs)$('msg').classList.add('off');sfx.chime([523,659,784],'triangle',.07,.09)}
 function noCards(){S.cards=null;$('pick').hidden=true}
 function choose(i){const p=S.cards;if(!p||performance.now()-p.at<250||!p.ks[i])return;noCards();ptr.down=false;if(net.guest)act('pick',i);else grant(seat,p.ks[i])}
 function grant(h,k){
-  h.perks[k]=1;h.picked++;h.offer=null;if(h===seat)S.pick=null;h.safe=Math.max(h.safe,1);h.glow=2;if(h.ai){if(h===seat)badges();return}
-  tell(h,()=>{gained(k);sfx.chime([659,880,1319],'square',.06,.05);if(S.count<=0)say(PERKS[k].name,PERKS[k].tip,1.4)})}
+  h.perks[k]=1;h.picked++;h.offer=null;if(h===seat)S.pick=null;h.safe=Math.max(h.safe,1);h.glow=2;const s=fuse(h);if(h.ai){if(h===seat)badges();return}if(s)sparks(h.x,1,h.z,50,'#ffd21f',1.8);
+  tell(h,()=>{gained(k);if(s){gained(s);say(PERKS[s].name+'!',PERKS[s].tip,2.4);sfx.chime([523,659,784,1047,1319,1568],'square',.06,.07);return}sfx.chime([659,880,1319],'square',.06,.05);if(S.count<=0)say(PERKS[k].name,PERKS[k].tip,1.4)})}
 function gained(k){if(sink){sink.push(['gained',k]);return}me.perks[k]=1;noCards();badges()}
 function stepOffers(){for(const h of holes)if(h.human){if(due(h))offer(h);else if(net.on&&h.offer&&S.t>h.offer.t)grant(h,h.offer.ks[0])}}
-function badges(){$('perks').innerHTML=me?Object.keys(me.perks).map(k=>`<li title="${PERKS[k].name}: ${PERKS[k].tip}">${icon(k)}</li>`).join(''):''}
+function badges(){$('perks').innerHTML=me?Object.keys(me.perks).filter(k=>PERKS[k].of||!me.perks[superOf(k)]).map(k=>`<li ${PERKS[k].of?'class="super" ':''}title="${PERKS[k].name}: ${PERKS[k].tip}">${icon(k)}</li>`).join(''):''}
 // never interrupt someone mid-dodge
 function due(h){return!S.dare&&!h.offer&&h.picked<PICKS.length&&h.lv>=PICKS[h.picked]&&(S.count>0||h.alive&&h.stun<=0&&h.vor<=0&&!incoming(h)&&!(S.clock<8&&S.kind!=='solo'))}
 const RIVAL_PERKS=['wide','reach','rocket','long','thief','storm','life','quake'];
-function arm(h){const a=RIVAL_PERKS.slice().sort(()=>Math.random()-.5);for(let n=TOUGH.perks(h.iq);n>0;n--)h.perks[a.pop()]=1}
+// good rivals pick up more as they grow, at the same sizes as you
+function learnt(h,l){if(PICKS.indexOf(l)<1||S.dare||S.mode!=='play'||isKing(h)||Math.random()>h.iq*1.15)return;const a=RIVAL_PERKS.filter(k=>!h.perks[k]);if(a.length)h.perks[pick2(a)]=1;fuse(h)}
+function arm(h){const a=RIVAL_PERKS.slice().sort(()=>Math.random()-.5);for(let n=TOUGH.perks(h.iq);n>0;n--)h.perks[a.pop()]=1;fuse(h)}
 
 /* ───────── Mayhem twists ───────── */
 const TWISTS={
@@ -96,7 +108,7 @@ const TWISTS={
 let twistWas='';
 function twist(kind,t){setRules(kind,t);$('spit').children[2].innerHTML='<i></i>'.repeat(SPIT.room)}
 function setRules(kind,t){ // sets the rules for this match and undoes the last one's
-  GRAV=30;SPIT.room=5;SPIT.cool=.28;S.twist='';S.quakeT=10;if(kind!=='mayhem')return;
+  GRAV=30;SPIT.room=5;SPIT.cool=.28;S.twist='';S.quakeT=10;if(kind!=='mayhem'&&!t)return;
   t=t||pick2(Object.keys(TWISTS).filter(k=>k!==twistWas));S.twist=twistWas=t;if(t==='moon')GRAV=9;if(t==='food'){SPIT.room=12;SPIT.cool=.13}}
 function stepTwist(dt){
   if(S.twist==='turbo')for(const h of holes)h.boost=1;

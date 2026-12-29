@@ -2,8 +2,9 @@
    Boost into a rival to snatch the top hat off their stack. Swallow them and you get the lot. */
 const HAT_PAY=.05;                                  // extra points per hat worn
 const hatPay=h=>1+HAT_PAY*h.hats.length;
-// [name, stars needed, model]
-const HATS=[['Party hat',0,'party'],['Santa hat',0,'santa'],['Traffic cone',3,'cone'],['Cowboy hat',6,'cowboy'],['Chef hat',10,'chef'],['Propeller cap',15,'beanie'],['Viking helmet',21,'viking'],['Wizard hat',28,'wizard'],['Rubber duck',36,'duck'],['Crown',45,'crown']];
+// [name, stars needed, model, bosses to beat]
+const HATS=[['Party hat',0,'party'],['Santa hat',0,'santa'],['Traffic cone',3,'cone'],['Cowboy hat',6,'cowboy'],['Chef hat',10,'chef'],['Propeller cap',15,'beanie'],['Viking helmet',21,'viking'],['Wizard hat',28,'wizard'],['Rubber duck',36,'duck'],['Crown',45,'crown'],['Top hat',0,'topper',3],['Pirate hat',0,'pirate',6],['Volcano',0,'volcano',10]];
+const hatOpen=h=>h[1]<=stars()&&(h[3]||0)<=beatenBosses().length;
 const RIVAL_HATS=['cone','cowboy','wizard','beanie','chef','crown','viking','wizard','cowboy','crown','beanie'];
 
 /* ───────── Models: the brim is about 1 wide and sits at y=0. `rise` is how much higher the next hat in the stack goes. ───────── */
@@ -20,6 +21,11 @@ const HAT_MODELS={
   viking:{rise:.75,m:()=>[dome_(.82,.08,'#a8b0ba',.95),part(new THREE.TorusGeometry(.82,.1,8,30).rotateX(Math.PI/2).translate(0,.1,0),'#c98a2b'),part(new THREE.TorusGeometry(.8,.07,6,20,Math.PI).translate(0,.1,0),'#c98a2b'),...[1,-1].flatMap(s=>[part(new THREE.CylinderGeometry(.17,.25,.42,14).rotateZ(-s*1.25).translate(s*.98,.42,0),'#f1e6cc'),part(new THREE.CylinderGeometry(.1,.17,.42,14).rotateZ(-s*.6).translate(s*1.27,.68,0),'#eadcb8'),part(new THREE.ConeGeometry(.1,.42,14).rotateZ(-s*.05).translate(s*1.38,1.06,0),'#d9c596')])]},
   wizard:{rise:1.1,m:()=>[cyl(1.28,1.32,.08,0,0,0,'#3a1c78',0,0,40),cyl(.52,.8,.62,0,.06,0,'#4a2596',0,0,28),cyl(.8,.82,.14,0,.08,0,'#ffd21f',0,0,28),part(new THREE.CylinderGeometry(.27,.53,.62,24).rotateZ(.14).translate(-.04,.96,0),'#4a2596'),part(new THREE.ConeGeometry(.28,.75,24).rotateZ(.5).translate(-.26,1.55,0),'#4a2596'),...[[.4,.5,.46],[-.3,.72,.46],[.12,1.02,.38],[-.5,.4,-.4],[.35,.8,-.4]].map(p=>part(new THREE.OctahedronGeometry(.12).translate(...p),'#ffe27a'))]},
   duck:{rise:1.25,m:()=>KIND.duck.m().map(p=>({...p,g:p.g.clone().scale(.92,.92,.92).rotateY(-Math.PI/2)}))},
+  topper:{rise:1.25,m:()=>[cyl(1.22,1.22,.09,0,.05,0,'#17171c',0,0,40),part(new THREE.TorusGeometry(1.2,.07,8,40).rotateX(Math.PI/2).translate(0,.1,0),'#26262e'),cyl(.86,.72,1.35,0,.1,0,'#1b1b21',0,0,36),cyl(.755,.735,.26,0,.16,0,'#d01f3c',0,0,36),cyl(.87,.86,.05,0,1.44,0,'#2a2a33',0,0,36)]},
+  pirate:{rise:.8,m:()=>{const b=new THREE.CylinderGeometry(1.35,1.25,.1,48,1),p=b.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i);p.setY(i,p.getY(i)+Math.abs(z)*Math.abs(z)*.55);p.setZ(i,z*.72)}
+    const f=(x,y,r,c='#f4f0e4')=>ball(r,x,y,.98,c,0,0,1);return[part(b.translate(0,.1,0),'#1a1a20'),part(new THREE.SphereGeometry(.78,28,12,0,TAU,0,Math.PI/2).scale(1.12,.95,.8).translate(0,.1,0),'#212129'),part(new THREE.CapsuleGeometry(.33,1.5,4,14).rotateZ(Math.PI/2).scale(1,1.25,.32).translate(0,.55,.78),'#1a1a20'),part(new THREE.TorusGeometry(1.02,.05,6,30,Math.PI).scale(1,.42,1).translate(0,.62,.9),'#e8b93c'),
+      f(0,.68,.24),f(0,.47,.15),f(-.09,.69,.1,'#17171c'),f(.09,.69,.1,'#17171c'),...[-1,1].map(s=>part(new THREE.CapsuleGeometry(.05,.62,3,6).rotateZ(s*1.1).translate(0,.45,.93),'#f4f0e4'))]}},
+  volcano:{rise:1,m:()=>[part(new THREE.CylinderGeometry(.42,1.1,1.15,11).translate(0,.57,0),'#4a3a34'),part(new THREE.CylinderGeometry(.5,.62,.22,11).translate(0,1.08,0),'#5a463d'),ball(.42,0,1.12,0,'#ff6a14'),ball(.24,.08,1.42,.04,'#ffc02e'),ball(.15,-.2,1.62,.02,'#ff6a14'),ball(.1,.22,1.78,-.05,'#ffc02e'),...[.3,1.6,2.9,4.4,5.4].map((a,i)=>part(new THREE.CapsuleGeometry(.09+.03*(i%2),.55+.15*(i%3),3,7).rotateX(-.52).translate(0,.72-.08*(i%3),.68).rotateY(a),i%2?'#ff8a1c':'#ff4a14'))]},
   crown:{rise:.72,m:()=>[part(new THREE.CylinderGeometry(.84,.74,.55,30,1,true),'#ffc02e'),part(new THREE.CylinderGeometry(.8,.7,.55,30,1,true).scale(-1,1,1),'#a8730d'),part(new THREE.TorusGeometry(.76,.09,8,30).rotateX(Math.PI/2).translate(0,-.25,0),'#e8a81c'),...Array.from({length:7},(_,i)=>{const a=i*TAU/7;return[part(new THREE.ConeGeometry(.24,.55,4).scale(1,1,.4).rotateY(-a+Math.PI/2).translate(Math.cos(a)*.84,.5,Math.sin(a)*.84),'#ffc02e'),ball(.1,Math.cos(a)*.86,.82,Math.sin(a)*.86,'#fff3b0',0,0,1),ball(.11,Math.cos(a+.45)*.83,.02,Math.sin(a+.45)*.83,['#e2331f','#2fc7ff','#7be04b'][i%3],0,0,1)]}).flat()].map(p=>(p.g.translate(0,.32,0),p))}};
 const hatMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide});lit.push(hatMat);
 const hatMesh={};
@@ -33,10 +39,10 @@ const hatWord=n=>`${n} hat${n===1?'':'s'}, +${Math.round(n*HAT_PAY*100)}% points
 /* Boosting into someone you can't swallow knocks them back, and their top hat lands on you. Works on bigger holes too, if you dare. */
 function ram(){
   for(const a of holes){if(!a.alive||!a.boosting||a.ramT>S.t||a.stun>0||a.r<.6)continue;
-    for(const b of holes){if(!foes(a,b)||!b.alive||b.r<.6||b.bareT>S.t||b.safe>0&&b.human||a.r>b.r*BIGGER)continue;
+    for(const b of holes){if(!foes(a,b)||!b.alive||b.r<.6||b.bareT>S.t||b.safe>0&&b.human||a.r>b.r*BIGGER||S.king&&S.king.down>0&&isKing(b))continue;const big=isKing(b),woozy=big&&b.stun>0;
       const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1;if(d>(a.r+b.r)*.97)continue;const nx=dx/d,nz=dz/d;if((a.vx-b.vx)*nx+(a.vz-b.vz)*nz<4)continue;
-      const heavy=clamp(b.r/a.r,.6,1.6);a.vx-=nx*30*heavy;a.vz-=nz*30*heavy;b.vx+=nx*30/heavy;b.vz+=nz*30/heavy;a.stun=Math.max(a.stun,a.human?.08:.2);b.stun=Math.max(b.stun,b.human?.18:.55);a.ramT=S.t+2;b.bareT=S.t+2.5;a.bite=b.bite=1;
-      const got=giveHats(a,b,1);if(got)a.snatched++;charge(a,VORTEX.perHit*.6);
+      const heavy=clamp(b.r/a.r,.6,1.6);a.vx-=nx*30*heavy;a.vz-=nz*30*heavy;b.vx+=nx*30/heavy;b.vz+=nz*30/heavy;a.stun=Math.max(a.stun,a.human?.08:.2);if(!big)b.stun=Math.max(b.stun,b.human?.18:a.perks.dozer?1.3:.55);else{b.vx*=.4;b.vz*=.4;a.safe=Math.max(a.safe,.8)}a.ramT=S.t+(woozy?.9:2);b.bareT=S.t+(big?.3:2.5);a.bite=b.bite=1;
+      const got=giveHats(a,b,1);if(got)a.snatched++;if(big){const d=hurtKing(a,(woozy?4:1.5)*(a.perks.dozer?1.5:1));if(d&&woozy)tell(a,()=>pop('Direct hit!',b.x,b.z,1))}charge(a,VORTEX.perHit*.6);
       const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;sparks(mx,1,mz,22,'#ffffff',1.1);heard(mx,mz,52,()=>{sfx.bonk();shake(.55)});
       tell(a,()=>{buzz(35);if(got){say('Hat snatched!',hatWord(a.hats.length),1.2);sfx.chime([784,1047,1319],'square',.05,.06)}else pop('Bump!',b.x,b.z)});
       tell(b,()=>{buzz(70);if(got)say('Hey, my hat!',`Boost into ${a.name} to get it back`,1.6)});

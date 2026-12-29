@@ -16,7 +16,7 @@ function radar(){
     if(u>0){c.fillStyle=`rgba(12,13,20,${.82*u})`;c.fillRect(x-g,z-g,g*2,g*2)}});
   const spot=(o,col,r=3.4)=>{const k=1+.35*Math.sin(S.t*7);c.beginPath();c.arc(at(o.x),at(o.z),r,0,TAU);c.fillStyle=col;c.fill();c.beginPath();c.arc(at(o.x),at(o.z),r+1.6*k,0,TAU);c.strokeStyle=col;c.lineWidth=1.3;c.stroke()};
   for(const it of S.items){c.fillStyle=POWERS[it.type].color;c.fillRect(at(it.x)-1.6,at(it.z)-1.6,3.2,3.2)}
-  if(S.truck&&S.truck.st<2)spot(S.truck,'#ffd21f');if(S.boss&&S.boss.o.st<2)spot(S.boss.o,'#2ee6c4',4);if(S.ufo&&S.ufo.o.st<2)spot(S.ufo.o,'#8dffb0');if(S.hoop&&S.hoop.o.st===0)spot(S.hoop.o,'#ff7ab8',4);if(S.launch)spot(S.launch.o,'#ff4a2e',4);if(S.tor)spot(S.tor,'#e9e4da',4);if(S.sleigh)spot(S.sleigh,'#ff4a5e');
+  if(S.truck&&S.truck.st<2)spot(S.truck,'#ffd21f');if(S.boss&&S.boss.o.st<2)spot(S.boss.o,'#2ee6c4',4);if(S.ufo&&S.ufo.o.st<2)spot(S.ufo.o,'#8dffb0');if(S.hoop&&S.hoop.o.st===0)spot(S.hoop.o,'#ff7ab8',4);if(S.launch)spot(S.launch.o,'#ff4a2e',4);if(S.tor)spot(S.tor,'#e9e4da',4);if(S.sleigh)spot(S.sleigh,'#ff4a5e');if(S.pin)spot(S.pin.o,'#ff4fa0',4);if(S.king?.down>0&&S.king.h.alive)spot(S.king.h,'#ffd21f',5);
   for(const l of [S.train?.cars,S.herd?.list])if(l)for(const o of l)if(o.st===0&&Math.abs(o.z)<LIMIT){c.fillStyle='#fff';c.fillRect(at(o.x)-1.3,at(o.z)-1.3,2.6,2.6)}
   const dot=(h,ring)=>{const r=Math.max(2.1,h.r*radK*1.15);c.beginPath();c.arc(at(h.x),at(h.z),r,0,TAU);c.fillStyle='#0b0b10';c.fill();c.strokeStyle=h.color;c.lineWidth=2;c.stroke();if(ring){c.beginPath();c.arc(at(h.x),at(h.z),r+2.6,0,TAU);c.strokeStyle='#fff';c.lineWidth=1.8;c.stroke()}};
   for(const h of [...holes].sort((a,b)=>b.r-a.r))if(h.alive&&!h.outAt&&h!==me)dot(h,h===S.wanted&&S.t%.6<.3);if(me.alive)dot(me,true)}

@@ -46,7 +46,7 @@ function buildCity(seed){
   total=objs.length;stock()}
 function ride(o,L,s,max){L.cars.push(o.home=o.mv={o,L,s,v:0,max,len:o.d.w,dx:1,dz:0})}
 // one instanced mesh per kind, with room for everything of that kind
-const SPARE={gold:1,lizard:1,duck:44,meteor:16,ufo:1,loco:1,wagon:6,gift:56,hoop:1,elephant:6,giraffe:6,zebra:10,penguin:12}; // room for visitors that aren't part of the city
+const SPARE={gold:1,lizard:1,duck:44,meteor:16,ufo:1,loco:1,wagon:6,gift:56,hoop:1,elephant:6,giraffe:6,zebra:10,penguin:12,pinata:1,sweet:130}; // room for visitors that aren't part of the city
 function stock(){
   for(const k in KIND){const d=KIND[k];if(d.mesh){scene.remove(d.mesh);d.mesh.dispose();d.mesh=null}d.list=[]}
   for(const o of objs){o.d.list.push(o);pose(o)}countBlocks()

@@ -10,12 +10,12 @@ const fq=new THREE.Quaternion(),fe=new THREE.Euler(),fm=new Matrix4(),fp=new Vec
 function faces(dt){
   let n=0;const yaw=S.cam.yaw,cy=Math.cos(yaw),sy=Math.sin(yaw),shot=me&&S.mode==='play'?incoming(me):null;
   for(const h of holes){
-    if(h.r<.25)continue;const mine=h===me,froze=S.freeze>0&&h!==S.freezer&&!mine,foe=h.flee?.alive?h.flee:null,prey=h.prey?.alive?h.prey:null;
+    if(h.r<.25)continue;const mine=h===me,woozy=h.stun>0||isKing(h)&&S.king.down>0,froze=S.freeze>0&&h!==S.freezer&&!mine,foe=h.flee?.alive?h.flee:null,prey=h.prey?.alive?h.prey:null;
     const scared=mine?!!shot||post.hurtA>.35:!!foe||h.px*h.px+h.pz*h.pz>30,cross=!scared&&(h.boosting||!!prey||h.vor>0);
     // where to look
     let lx=h.fx,lz=h.fz;const at=mine?shot:foe||prey||h.tgt;if(at){const d=dist(at,h)||1;lx=(at.x-h.x)/d;lz=(at.z-h.z)/d}
     const e=1-Math.exp(-9*dt);h.ex+=(lx-h.ex)*e;h.ez+=(lz-h.ez)*e;let gx=h.ex*cy-h.ez*sy,gy=-(h.ex*sy+h.ez*cy);
-    if(h.stun>0||h.vor>0){const a=S.t*(h.stun>0?11:16);gx=Math.cos(a)*.8;gy=Math.sin(a)*.8}
+    if(woozy||h.vor>0){const a=S.t*(woozy?11:16);gx=Math.cos(a)*.8;gy=Math.sin(a)*.8}
     // how open the lids are: -1 wide, 0 half shut, 1 shut
     h.full-=dt;if((h.blink-=dt)<-.13)h.blink=R1(1.6,5);const want=h.blink<0?1.4:h.full>0&&!scared?.55:h.stun>0?-.15:froze?.2:scared?-1.5:cross?-.42:-.85;
     h.lid+=(want-h.lid)*(1-Math.exp(-26*dt));h.slant+=((cross?.42:scared?-.2:h.stun>0?.15:0)-h.slant)*(1-Math.exp(-12*dt));

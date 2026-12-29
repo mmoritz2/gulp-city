@@ -18,20 +18,21 @@ const CHAIN=[[0,1,1.7,''],[10,2,1.5,'Peckish'],[25,3,1.3,'Hungry'],[50,4,1.15,'R
 const SPIT={room:5,cool:.28,speed:34,range:34};  // how many meals you can hold ready, seconds between shots, metres a second, reach
 // Your big move. Eating charges it, then it drags in everything within reach, including things `bite` times too big for you.
 const VORTEX={secs:3.2,warn:.9,reach:r=>13+r*1.9,bite:1.35,level:.97,drag:15,perFood:.0085,perHit:.1};
-const PICKS=[0,5,9];                             // you choose an upgrade at the start, then at these sizes
+const PICKS=[0,4,8,11];                            // you choose an upgrade at the start, then at these sizes
 const LIZARD={need:11,least:2.2};                // she shrinks from `need` to `least` as you hit her
 // What happens when. Battles and Mayhem count seconds left, the others count seconds played. A, B, C and D are drawn at random.
-const PLAN={battle:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[25,'D']],
-  mayhem:[[84,'A'],[75,'truck'],[66,'B'],[55,'lizard'],[44,'C'],[32,'D'],[18,'A']],
+const PLAN={battle:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[23,'pinata']],
+  mayhem:[[84,'A'],[75,'truck'],[66,'B'],[55,'lizard'],[44,'C'],[32,'D'],[21,'pinata']],
   knockout:[[11,'A'],[32,'B'],[54,'C'],[76,'D']],
-  teams:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[25,'D']],
+  teams:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[23,'pinata']],
+  boss:[[118,'truck'],[84,'A'],[48,'B']],
   solo:[[30,'A'],[70,'B'],[110,'lizard'],[150,'C'],[200,'D'],[250,'A'],[300,'B'],[350,'C']]};
 
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k),fin=(v,d=0)=>Number.isFinite(v)?v:d;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2, lerp=(a,b,u)=>a+(b-a)*u;
 // The ladder. Win to go up one, win by double to go up two, finish in the last two to go down one.
 const RANKS=['Drain','Pothole','Manhole','Ditch','Quarry','Crater','Sinkhole','Canyon','Abyss','Black Hole'];
-const TILT={battle:-.8,mayhem:1.3,knockout:-1,teams:.5};    // rungs added in each mode, because some are naturally easier
+const TILT={battle:-.8,mayhem:1.3,knockout:-1,teams:-.3};    // rungs added in each mode, because some are naturally easier
 // How good rivals are, from u=0 on the bottom rung to u=1 at the top
 const TOUGH={
   pace:u=>[lerp(.62,.9,u),lerp(.82,1.06,u)],   // slowest and quickest rival, as a share of your top speed
@@ -66,7 +67,7 @@ const POWERS={
   ink:{name:'Ink',secs:5,color:'#7d6bff',tip:'Rivals cannot see a thing',vs:1},
   swap:{name:'Size swap',secs:8,color:'#ff6fb5',tip:'',vs:1}};
 // what shows under the clock while something is affecting you: [name, colour, seconds]
-const CHIPS={magnet:['Magnet','#ff4438',8],turbo:['Turbo','#ffd21f',7],mega:['Mega','#58e07a',8],freeze:['Freeze','#7fdcff',6],small:['Shrunk','#c86bff',7],ink:['Inked','#7d6bff',5],trade:['Size swap','#ff6fb5',8]};
+const CHIPS={frenzy:['Frenzy','#ff8a2b',6],magnet:['Magnet','#ff4438',8],turbo:['Turbo','#ffd21f',7],mega:['Mega','#58e07a',8],freeze:['Freeze','#7fdcff',6],small:['Shrunk','#c86bff',7],ink:['Inked','#7d6bff',5],trade:['Size swap','#ff6fb5',8]};
 // Teams: a name, a colour for the signs, and a shade for each hole
 const TEAMS=[null,{name:'Red team',c:'#ff3d2e',shades:['#ff3d2e','#ff8a3d','#ff6f91','#ffb03d','#e0457b','#ff5a1f','#d9402c','#ffa07a']},{name:'Blue team',c:'#2fa8ff',shades:['#2fc7ff','#3d7bff','#39d0c0','#8f8bff','#5aa9ff','#1fb5a5','#6f6bff','#9fd8ff']}];
 
@@ -93,8 +94,8 @@ const GOALS=[
   {t:'Eat 40 trees',n:40,v:m=>['tree','pine','palm','xmas','bigtree'].reduce((n,k)=>n+(m.ate[k]||0),0)},
   {t:'Grab 4 power-ups',n:4,v:m=>m.powers},
   {t:'Swallow 2 rivals',n:2,v:m=>m.holes,battle:1},
-  {t:'Hit rivals 4 times',n:4,v:m=>m.hits,battle:1},
-  {t:'Knock back 2 shots',n:2,v:m=>m.swats,battle:1},
+  {t:'Hit rivals 4 times',n:4,v:m=>m.hits,battle:1,boss:1},
+  {t:'Knock back 2 shots',n:2,v:m=>m.swats,battle:1,boss:1},
   {t:'Snatch 3 hats',n:3,v:m=>m.snatched,battle:1},
   {t:'Wear 4 hats at once',n:4,v:m=>m.topHats,battle:1},
   {t:'Break out of a belly',n:1,v:m=>m.broke,battle:1},
@@ -106,5 +107,9 @@ const GOALS=[
   {t:'Eat the giant lizard',n:1,v:m=>m.ate.lizard||0,ev:'lizard'},
   {t:'Eat 15 rubber ducks',n:15,v:m=>m.ate.duck||0,ev:'ducks'},
   {t:'Eat 4 meteors',n:4,v:m=>m.ate.meteor||0,ev:'meteors'},
+  {t:'Go into a frenzy',n:1,v:m=>m.frenzies},
+  {t:'Burst the piñata',n:1,v:m=>m.burst,ev:'pinata',battle:1},
+  {t:'Eat 40 sweets',n:40,v:m=>m.ate.sweet||0,ev:'pinata'},
+  {t:'Combine two upgrades',n:1,v:m=>m.fused,battle:1},
   {t:'Catch the gold truck',n:1,v:m=>m.ate.gold||0,ev:'truck'}];
 

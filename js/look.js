@@ -52,7 +52,7 @@ const blockData=new Uint8Array(N*N*4),blockTex=new THREE.DataTexture(blockData,N
 for(const t of [lampTex,blockTex])t.minFilter=t.magFilter=THREE.NearestFilter;
 const holeU=Array.from({length:HOLES},()=>new Vector3()); // only the holes in view, nearest first; uHN says how many
 const U={uH:{value:holeU},uHN:{value:0},uT:{value:0},uB:{value:blockTex},uLamp:{value:lampTex},uNight:{value:0},uWet:{value:0},uSnow:{value:0},uSig:{value:new Vector2()},
-  uP:{value:new Vector3()},uR:{value:1},uSun:{value:new Vector3()},uSunC:{value:new Color()},uAmb:{value:new Color()}};
+  uP:{value:new Vector3()},uR:{value:1},uKg:{value:new THREE.Vector4()},uSun:{value:new Vector3()},uSunC:{value:new Color()},uAmb:{value:new Color()}};
 const lit=[]; // materials that reflect the sky
 const LAMPS=`
 uniform sampler2D uLamp;uniform float uNight,uWet,uT,uSnow;
@@ -185,7 +185,7 @@ const objShader=on=>s=>{
     .replace('#include <project_vertex>',`#include <project_vertex>
       vW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vE=transpose(mat3(instanceMatrix))*(cameraPosition-vW);`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vW,vL,vNL,vE,vI;varying vec4 vA;uniform vec3 uP;uniform float uR,uOn;uniform vec2 uSig;
+varying vec3 vW,vL,vNL,vE,vI;varying vec4 vA;uniform vec3 uP;uniform vec4 uKg;uniform float uR,uOn;uniform vec2 uSig;
 ${NOISE}${LAMPS}
 float gR,gM,gH;vec3 gEm;
 // scattered leaves: x = how high this bit of leaf sits, y = which leaf
@@ -242,6 +242,7 @@ void surface(inout vec3 c){
 }`.replace('void surface','float ink2(float d,float w){return clamp(.5-d/max(w*1.6,1e-4),0.,1.);}\nvoid surface'))
     .replace('#include <color_fragment>',`#include <color_fragment>
       if(uOn>.5){vec3 ab=uP-cameraPosition,af=vW-cameraPosition;float t=dot(af,ab)/dot(ab,ab),d=length(af-ab*t)/(uR*1.5+3.2);if(uOn>1.5){t=0.;d=.38+length(af)*.0105;} // on the menu, towers fade as the camera gets near them
+        else if(uKg.w>.5){vec3 kb=vec3(uKg.x,0.,uKg.y)-cameraPosition;float kt=dot(af,kb)/dot(kb,kb);if(kt<.99)d=min(t<.99?d:9.,length(af-kb*kt)/(uKg.z*1.1+2.));t=min(t,kt);} // and nothing may hide a boss
         if(t<.99&&d<1.){float th=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(th>smoothstep(.62,1.,d)*.95+.12)discard;}}
       if(vA.x>3.5&&vA.x<4.5){vec3 vv=normalize(vE);if(abs(dot(normalize(vNL),vv))<.75*vn(vec2(vL.x*7.+vL.z*5.,vL.y*7.-vL.z*4.)))discard;}
       surface(diffuseColor.rgb);`)

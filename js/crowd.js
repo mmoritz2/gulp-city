@@ -43,12 +43,13 @@ function struggle(h){
   tell(h,()=>{tone(160+h.mash*45,240+h.mash*60,.08,'square',.06);buzz(15)});if(h.mash<BREAKOUT)return;
   const a=Math.random()*TAU,back=Math.round(h.lost*.6),hat=giveHats(h,k,1);h.mash=0;h.broke++;
   Object.assign(h,{alive:true,wait:0,x:clamp(k.x+Math.cos(a)*(k.r+4),-LIMIT+2,LIMIT-2),z:clamp(k.z+Math.sin(a)*(k.r+4),-LIMIT+2,LIMIT-2),r:.4,vx:Math.cos(a)*34,vz:Math.sin(a)*34,safe:2.2,free:S.t+2.2,killer:null});h.score+=back;k.score=Math.max(0,k.score-back);k.stun=Math.max(k.stun,k.human?.5:1);
-  dust(k.x,k.z,k.r,22,1.6);sparks(h.x,1,h.z,30,h.color,1.4);nearby(h,()=>{sfx.burp();sfx.bonk();shake(.7)});
+  if(isKing(k))hurtKing(h,3);dust(k.x,k.z,k.r,22,1.6);sparks(h.x,1,h.z,30,h.color,1.4);nearby(h,()=>{sfx.burp();sfx.bonk();shake(.7)});
   tell(h,()=>{say('Broke out!',hat?'And you kept a hat':'',1.4);sfx.chime([523,784,1047],'square',.06,.05)});tell(k,()=>say('Hiccup!',`${h.name} got out again`,1.3));if(!k.human)talk(k,'Hic!',1.6)}
 
 /* ───────── What everyone gets remembered for ───────── */
 const sumOf=(m,ks)=>ks.reduce((n,k)=>n+(m.ate[k]||0),0);
 const AWARDS=[ // [title, least needed, how much, what it says]
+  ['Party animal',25,h=>h.ate.sweet||0,n=>`ate ${n} sweets`],['Giant slayer',12,h=>S.king&&h.team===1?Math.round(h.dmg/Math.max(1,holes.reduce((s,q)=>s+q.dmg,0))*100):0,n=>`did ${n}% of the damage`],['Feeding frenzy',1,h=>h.frenzies,n=>`went into ${n===1?'a frenzy':n+' frenzies'}`],
   ['City planner',2,h=>h.clears,n=>`cleared ${n} whole blocks`],
   ['Hat thief',2,h=>h.snatched,n=>`stole ${n} hats`],['Escape artist',1,h=>h.broke,n=>`broke out of ${n===1?'a belly':n+' bellies'}`],['Punchbag',4,h=>h.struckN,n=>`was hit ${n} times`],
   ['Free lunch',2,h=>h.eatenN,n=>`was swallowed ${n} times`],['Hole eater',2,h=>h.holes,n=>`swallowed ${n} holes`],['Sharpshooter',4,h=>h.hits,n=>`landed ${n} hits`],['Goalkeeper',2,h=>h.swats,n=>`knocked back ${n} shots`],

@@ -16,6 +16,6 @@ function beat(n,t,six,heat,out){
 function band(){
   if(!ac||!bus||muted||!tune.on||S.mode!=='play'||S.count>0){tune.next=0;return}
   if(!tune.bus){tune.bus=ac.createGain();tune.bus.gain.value=.5;tune.bus.connect(bus)}
-  const six=15/(S.rush?140:S.kind==='mayhem'||S.kind==='knockout'?126:114);if(!tune.next||tune.next<ac.currentTime-.2){tune.next=ac.currentTime+.05;tune.step=0}
-  const heat=S.rush?3:Math.max(me.vor>0?3:S.boss||S.train||S.ufo?2:0,Math.min(3,CHAIN.findIndex(c=>c===chainStep(me.chain))));
+  const six=15/(S.rush?140:S.kind==='mayhem'||S.kind==='knockout'||S.king?126:114);if(!tune.next||tune.next<ac.currentTime-.2){tune.next=ac.currentTime+.05;tune.step=0}
+  const heat=S.rush?3:Math.max(me.vor>0?3:me.frenzy>0||S.pin||S.king&&S.king.stage>1?3:S.boss||S.train||S.ufo||S.king?2:0,Math.min(3,CHAIN.findIndex(c=>c===chainStep(me.chain))));
   while(tune.next<ac.currentTime+.14){beat(tune.step,tune.next+(tune.step%2?six*.12:0),six,heat,tune.bus);tune.step++;tune.next+=six}}

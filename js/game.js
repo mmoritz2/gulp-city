@@ -15,7 +15,7 @@ function makeHole(i,p){
   return{i,name,color,ai:!!ai,human:!!p.human,link:p.link||null,team:p.team||0,me:false,skin,g,shaft,pit,rims,teeth,tag,x:0,z:0,vx:0,vz:0,r:.1,lv:0,mass:0,score:0,alive:true,wait:0,tgt:null,think:0,iq:clamp((S.rank+(TILT[S.kind]||0))/9,0,1),style:p.style||{hunt:1,spit:1,grab:1},skill:0,aimT:R1(4,9),safe:0,ouch:0,swats:0,total:0,outAt:0,
     ate:{},pop:0,popT:0,killer:null,chain:0,chainT:0,bestChain:0,boost:1,boosting:false,mega:0,magnet:0,turbo:0,powers:0,holes:0,bite:0,glow:0,belly:[],cool:0,stun:0,fx:0,fz:1,spat:0,hits:0,words:'',talkT:0,told:0,
     hats:[newHat(p.hat||'party')],topHats:1,snatched:0,ramT:0,bareT:0,dash:null,dashT:0,crest:null,want:null,perks:{},picked:0,charge:0,vor:0,vors:0,aimV:R1(1,3),px:0,pz:0,slips:0,guardT:0,downed:0,clears:0,ex:0,ez:1,blink:R1(1,4),lid:0,slant:0,full:0,
-    offer:null,small:0,ink:0,trade:0,tradeLv:0,tauntT:0,hop:0,mash:0,lost:0,broke:0,struckN:0,eatenN:0,fitTold:0,grudge:null,free:0}}
+    offer:null,frenzy:0,frenzies:0,dozeT:0,encore:0,pinT:0,burst:0,fused:0,dmg:0,small:0,ink:0,trade:0,tradeLv:0,tauntT:0,hop:0,mash:0,lost:0,broke:0,struckN:0,eatenN:0,fitTold:0,grudge:null,free:0}}
 function clearHoles(){for(const h of holes){scene.remove(h.g);h.g.traverse(m=>m.material&&m.material!==teethMat&&m.material.dispose());h.tag.remove()}holes=[];U.uHN.value=0}
 function spawn(h,far){
   let best=null,bd=-1;
@@ -23,7 +23,7 @@ function spawn(h,far){
     for(const o of holes)if(o!==h&&o.alive&&(far||o.i<h.i))d=Math.min(d,Math.hypot(o.x-x,o.z-z)-o.r*2);if(d>bd){bd=d;best=[x,z]}}
   [h.x,h.z]=best;h.vx=h.vz=0;h.r=.1;h.alive=true;h.tgt=null;h.think=Math.random()*.4}
 const levelOf=p=>{let l=0;while(l<GROWTH.length-1&&p>=GROWTH[l+1])l++;return l};
-const goalR=h=>RADII[clamp((h.trade>0?h.tradeLv:h.lv)+(h.mega>0?2:0)-(h.small>0?2:0),0,RADII.length-1)]*(h.perks.wide?1.15:1);
+const goalR=h=>isKing(h)?kingSize():RADII[clamp((h.trade>0?h.tradeLv:h.lv)+(h.mega>0?2:0)-(h.small>0?2:0),0,RADII.length-1)]*(h.perks.wide?1.15:1);
 const chainStep=n=>{let s=CHAIN[0];for(const c of CHAIN)if(n>=c[0])s=c;return s};
 
 /* Rival brain: run from bigger holes, hunt smaller ones, otherwise take the best meal or power-up in sight */
@@ -31,12 +31,13 @@ function brain(h,dt){
   h.think-=dt;const u=h.iq;
   if(h.think<=0){
     const [base,extra]=TOUGH.think(u);h.think=base+Math.random()*extra;h.flee=null;h.prey=null;let nd=1e9,bp=0;
-    for(const o of holes)if(foes(o,h)&&o.alive){const d=dist(o,h);
+    for(const o of holes)if(foes(o,h)&&o.alive&&!(isKing(o)&&crewWaits())){const d=dist(o,h);
       if(h.dash===o&&h.dashT>S.t&&h.ramT<S.t&&o.bareT<S.t){h.prey=o;bp=1e9;continue} // committed to a raid on a tall stack
       if(o.r>h.r*BIGGER&&o.hats.length>2&&h.ramT<S.t&&o.bareT<S.t&&S.raidT<S.t&&h.boost>.7&&d<o.r+h.r+9+u*8&&Math.random()<u*.1*o.hats.length*h.style.grab){h.dash=h.prey=o;h.dashT=S.t+1.6;S.raidT=S.t+lerp(9,2.5,u);bp=1e9;h.flee=null;continue}
       if(o.r>h.r*BIGGER&&d<o.r+h.r+8+u*5&&d<nd){nd=d;h.flee=o}
       else if(h.r>o.r*BIGGER&&d<h.r*2+8+u*20&&h.boost>.2&&Math.random()<TOUGH.hunt(u)*h.style.hunt){const v=(o===S.wanted?2:1)*(12+o.mass*.12)/(d+6);if(v>bp){bp=v;h.prey=o}}
       else if(o.hats.length&&h.ramT<S.t&&o.bareT<S.t&&h.boost>.5&&d<h.r+o.r+7+u*10&&Math.random()<(.08+u*.3)*h.style.grab){const v=(3+o.hats.length*3)/(d+4);if(v>bp){bp=v;h.prey=o}}} // close in size: go for the hat
+    const pin=S.pin;if(pin&&pin.fall<=0&&!h.flee&&!h.prey&&h.boost>.35&&h.pinT<S.t&&dist(pin.o,h)<75&&Math.random()<.2+u*.4)h.prey=pin.o;
     let bs=0;h.tgt=null;const lim=goalR(h)*FIT,see=RIVAL_SIGHT(h.r)*(h.ink>0?.25:1);
     for(const o of objs)if((o.st===0||o.st===1&&!o.shot)&&o.d.need<lim&&o!==aloft()&&!o.fly&&!(o.dull>S.t)&&!(h.want&&!h.want(o))){const dx=o.x-h.x,dz=o.z-h.z,d=Math.hypot(dx,dz)||.1;if(o.st&&(d<h.r||d>h.r*1.6+5))continue;const v=Math.pow(o.d.pts,.7)/(d+3+h.r)*(1+(1-u)*(Math.random()-.5))*(1+u*.5*(dx*h.fx+dz*h.fz)/d)*(d>see?.02:1);if(v>bs){bs=v;h.tgt=o}}
     for(const it of S.items){const d=dist(it,h),v=lerp(1.5,9,u)*h.style.grab/(d+3+h.r);if(d<45&&v>bs){bs=v;h.tgt=it}}
@@ -83,7 +84,7 @@ $('tauntb').onclick=()=>{$('tauntb').blur();if(S.mode==='play')act('taunt')};
 $('boost').addEventListener('pointerdown',e=>{boostBtn=true;e.preventDefault()});for(const n of ['pointerup','pointercancel','pointerleave'])$('boost').addEventListener(n,()=>boostBtn=false);
 
 /* ───────── State ───────── */
-const S={seed:0,sky:'',itemN:0,winner:0,raidT:0,panel:'menu',dare:null,dareAt:0,lived:0,lull:0,wreck:0,sleigh:null,herd:null,hoop:null,launch:null,pick:null,twist:'',quakeT:9,vorT:0,ufo:null,train:null,rank:2,wanted:null,wantT:0,wantSaid:-99,aimed:0,freezer:null,roundLen:1,mode:'menu',kind:'battle',t:0,clock:0,count:0,shake:0,hud:0,cam:{x:0,z:0,d:30,a:0,yaw:0},eaten:0,beep:99,freeze:0,slow:0,truck:null,boss:null,tor:null,fall:null,plan:[],rush:false,goals:[],items:[],itemT:0,booms:[],gained:0};
+const S={seed:0,sky:'',itemN:0,winner:0,raidT:0,panel:'menu',dare:null,dareAt:0,lived:0,lull:0,wreck:0,sleigh:null,herd:null,hoop:null,launch:null,pin:null,pins:0,pinT:0,king:null,bossAt:0,pick:null,twist:'',quakeT:9,vorT:0,ufo:null,train:null,rank:2,wanted:null,wantT:0,wantSaid:-99,aimed:0,freezer:null,roundLen:1,mode:'menu',kind:'battle',t:0,clock:0,count:0,shake:0,hud:0,cam:{x:0,z:0,d:30,a:0,yaw:0},eaten:0,beep:99,freeze:0,slow:0,truck:null,boss:null,tor:null,fall:null,plan:[],rush:false,goals:[],items:[],itemT:0,booms:[],gained:0};
 let msgT=0,fov=40;
 const num=n=>Math.floor(n).toLocaleString('en-US'),ord=n=>n+(['th','st','nd','rd'][n%10<4&&(n/10|0)!==1?n%10:0]),mmss=s=>`${s/60|0}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 // `sub` can be a pair: what to say on a touch screen, and what to say with a keyboard
@@ -96,10 +97,10 @@ const pv=new Vector3(),toScreen=(x,y,z)=>{pv.set(x,y,z).project(camera);return[(
 // who is playing: you, any friends in your room, and computer holes in the empty places
 function lineUp(kind,dare){
   const l=[{...myLook(),human:true},...net.links.filter(k=>net.host&&k.look).map(k=>({...k.look,human:true,link:k}))];
-  const room=kind==='solo'?l.length:dare?1+(dare.foes||0):net.host&&net.bots==='none'?l.length:HOLES;
+  const room=kind==='solo'?l.length:kind==='boss'?net.host&&net.bots==='none'?l.length:Math.max(l.length,FIGHT.crew):dare?1+(dare.foes||0):net.host&&net.bots==='none'?l.length:HOLES;
   RIVALS.forEach((r,i)=>{if(l.length<room)l.push({name:r[0],color:r[1],skin:[0,1,3,2,4,0,5,1,0,4,2][i],hat:RIVAL_HATS[i],ai:true,style:r[2]})});spread(l);
   if(kind==='teams'){const n=[0,0,0],cap=Math.ceil(l.length/2);l.forEach((p,i)=>{const w=p.link?p.link.side:i===0?net.side:0;if(p.human)p.team=w||(n[1]<=n[2]?1:2);else p.team=n[1]<n[2]||n[1]===n[2]&&n[1]<cap?1:2;p.color=TEAMS[p.team].shades[n[p.team]++%8]})}
-  return l}
+  return kind==='boss'?castFight(l):l}
 // no two holes get the same colour, and whoever is first in the list keeps theirs
 const MORE_RIMS=[...RIMS,'#ff9d5c','#9b6bff','#39d0c0','#c8ff5a','#e8c07a','#5affc8','#8fa3ff'];
 function spread(l){const used=new Set;for(const p of l){if(used.has(p.color))p.color=MORE_RIMS.find(c=>!used.has(c));used.add(p.color)}return l}
@@ -107,23 +108,24 @@ const calledYou=()=>['','You'].includes($('name').value.trim()); // fine alone, 
 const myLook=()=>({name:!calledYou()?$('name').value.trim():net.on||net.busy?'Player':'You',color:document.querySelector('[name=rim]:checked')?.value||RIMS[0],skin:+(document.querySelector('[name=skin]:checked')?.value||0),hat:HATS[clamp(+store.get('hat',0)||0,0,HATS.length-1)][2]});
 // `from` is what the host sent, when this screen is joining someone else's match
 function start(kind,at,from){
-  const menu=kind==='menu';if(at>=0)S.dareAt=at;const dare=S.dare=kind==='dare'?DARES[S.dareAt]:null,pickSky=dare?dare.sky:$('sky').value;clearHoles();loose=[];
-  S.sky=from?from.sky:pickSky!=='any'?pickSky:menu?(inWinter()?'snow':'gold'):anySky();setSky(S.sky);buildCity(S.seed=from?from.seed:Math.random()*1e9|0);for(const it of S.items)scene.remove(it.g);for(const p of pops){p.t=0;p.e.style.opacity=0}
-  Object.assign(S,{mode:menu?'menu':'play',kind,t:0,raidT:0,lived:0,lull:.2,wreck:0,clock:dare?dare.secs:kind==='battle'||kind==='teams'?MATCH:kind==='mayhem'?MAYHEM:kind==='knockout'?KNOCK.first:0,rank:menu?2:dare?dare.rk??2:net.host?BOTS[net.bots]:rank(),wanted:null,wantT:3,wantSaid:-99,aimed:4,freezer:null,roundLen:KNOCK.first,count:menu?0:net.on?6.4:2.4,eaten:0,beep:99,shake:0,freeze:0,slow:0,plan:menu||from?[]:dare?(dare.plan||[]).slice():planFor(kind),rush:false,items:[],itemT:4,booms:[],gained:0,pick:null,vorT:14,lead:null,winner:0});noCards();
-  twist(kind,from?.twist);
+  const menu=kind==='menu';if(at>=0)S.dareAt=at;const dare=S.dare=kind==='dare'?DARES[S.dareAt]:kind==='daily'?today():null,pickSky=dare?dare.sky:$('sky').value;clearHoles();loose=[];
+  S.sky=from?from.sky:pickSky!=='any'?pickSky:menu?(inWinter()?'snow':'gold'):anySky();setSky(S.sky);buildCity(S.seed=from?from.seed:dare?.seed??(Math.random()*1e9|0));for(const it of S.items)scene.remove(it.g);for(const p of pops){p.t=0;p.e.style.opacity=0}
+  Object.assign(S,{mode:menu?'menu':'play',kind,t:0,raidT:0,lived:0,lull:.2,wreck:0,clock:dare?dare.secs:kind==='battle'||kind==='teams'?MATCH:kind==='mayhem'?MAYHEM:kind==='knockout'?KNOCK.first:kind==='boss'?FIGHT.secs:0,rank:menu?2:dare?dare.rk??2:kind==='boss'?Math.min(8,Math.round(2+S.bossAt*.6)):net.host?BOTS[net.bots]:rank(),wanted:null,wantT:3,wantSaid:-99,aimed:4,freezer:null,roundLen:KNOCK.first,count:menu?0:net.on?6.4:2.4,eaten:0,beep:99,shake:0,freeze:0,slow:0,plan:menu||from?[]:dare?(dare.plan||[]).slice():planFor(kind),rush:false,items:[],itemT:4,booms:[],gained:0,pick:null,vorT:14,lead:null,winner:0,king:null});noCards();
+  twist(kind,from?.twist||dare?.tw);
   const l=from?from.who.map((p,i)=>({...p,human:!p.ai})):menu?[{...myLook(),name:'',ai:true},...lineUp('battle').slice(1).filter(p=>p.ai)]:lineUp(kind,dare);
-  l.forEach((p,i)=>holes.push(makeHole(i,p)));for(const h of holes){h.skill=lerp(...TOUGH.pace(h.iq),Math.max(0,h.i-1)/Math.max(6,l.length-2));if(h.ai&&!menu&&!dare&&!from)arm(h)}
-  me=seat=menu?null:holes[from?from.you:0];if(me)me.me=true;if(!from)holes.forEach(h=>spawn(h));
+  l.forEach((p,i)=>holes.push(makeHole(i,p)));for(const h of holes){h.skill=lerp(...TOUGH.pace(h.iq),Math.max(0,h.i-1)/Math.max(6,l.length-2));if(h.ai&&!menu&&!dare&&!from&&!(kind==='boss'&&h.team===2))arm(h)}
+  me=seat=menu?null:holes[from?from.you:0];if(me)me.me=true;if(!from)holes.forEach(h=>spawn(h));if(dare?.daily)me.x=me.z=0;
   clearChaos();clearPlugs();if(kind==='mayhem'||kind==='knockout'){const l=S.twist==='giants'?7:3;for(const h of holes){h.mass=GROWTH[l];h.lv=l}}
   if(dare){for(const h of holes){h.lv=h===me?dare.lv:dare.foeLv;h.mass=GROWTH[h.lv]}for(const k of dare.perks||[])me.perks[k]=1;if(dare.each)S.aimed=1e9}
+  if(kind==='boss')throne(!from);
   if(menu){holes[0].skill=S.panel==='look'?0:.45;holes.forEach((h,i)=>{h.mass=i?i*40:820;h.lv=levelOf(h.mass)})}
-  const evs=from?from.evs:S.plan.map(p=>p[1]),pool=GOALS.filter(g=>(!g.battle||kind!=='solo')&&(!g.ev||evs.includes(g.ev))&&(!g.has||objs.some(o=>o.k===g.has))&&!(kind==='knockout'&&g.t.startsWith('Break out')));S.goals=menu?[]:dare?tiers(dare):Array.from({length:3},()=>({...pool.splice(Math.random()*pool.length|0,1)[0],done:false}));
+  const evs=from?from.evs:S.plan.map(p=>p[1]),pool=GOALS.filter(g=>(!g.battle||kind!=='solo'&&(kind!=='boss'||g.boss))&&(!g.ev||evs.includes(g.ev))&&(!g.has||objs.some(o=>o.k===g.has))&&!(kind==='knockout'&&g.t.startsWith('Break out')));S.goals=menu?[]:dare?tiers(dare):Array.from({length:3},()=>({...pool.splice(Math.random()*pool.length|0,1)[0],done:false}));
   $('goals').replaceChildren(...S.goals.map(g=>{const li=document.createElement('li'),b=document.createElement('b');li.append(g.t+' ',b);g.li=li;return li}));$('goals').classList.remove('tuck');
   const eye=me||holes[0];Object.assign(S.cam,{x:eye.x,z:eye.z,d:menu?86:60,a:menu?1:0});
   for(const id of SCREENS)$(id).hidden=id!==(menu?S.panel:'');document.body.classList.toggle('online',net.on);
   for(const id of ['hud','pauseb','goals','boost','spit','vortex','tauntb'])$(id).hidden=menu;$('bossbar').hidden=true;$('board').hidden=holes.length<2;$('l2').textContent=dare?dare.unit[1][0].toUpperCase()+dare.unit[1].slice(1):kind==='solo'?'Eaten':kind==='knockout'?'Round':'Points';$('chain').className='';$('chips').replaceChildren();
   $('stick').hidden=true;stick.on=ptr.down=false;$('msg').classList.add('off');$('msg').hidden=false;msgT=0;$('tags').hidden=menu;setHum(!menu);badges();hud();if(net.host&&!menu)announce()}
-const SCREENS=['menu','look','dares','party','paused','end'];
+const SCREENS=['menu','look','dares','bosses','party','paused','end'];
 // online the match can't stop, so the pause screen just opens over it
 function pause(on){
   if(!net.on)S.mode=on?'paused':'play';$('paused').hidden=!on;$('ptext').textContent=net.on?'Still playing':'Paused';$('pnote').hidden=!net.on;$('quit').firstChild.textContent=net.on?net.host?'End the match':'Leave the match':'Back to menu';
@@ -142,22 +144,24 @@ function take(h,o){ // slipped under the street
   tell(h,()=>{if(METAL.has(o.k))sfx.metal();else if(WOOD.has(o.k))sfx.wood();if(SHOPS.has(o.k))sfx.glass();
     if(big){sfx.crumble(clamp(o.d.need/7,.5,1.4));shake(Math.min(1.8,o.d.need*.16))}});if(h===me&&o.d.need>6)slowmo(.5)}
 function pay(h,o){
+  if(isKing(h)){o.paid=1;if(!o.extra){S.eaten++;goneFrom(o,null)}keep(h,o);feedKing(h,o);if(o.k==='tanker'||o.k==='station')S.booms.push({h,t:.3,p:1.2});return}
   o.paid=1;if(!o.extra){S.eaten++;goneFrom(o,h)}if(h.human||S.kind!=='solo'&&S.mode!=='menu')keep(h,o);if(o.used){tell(h,()=>sfx.gulp(o.d.need,0));return} // no points for eating the same thing twice
   charge(h,VORTEX.perFood*(1+o.d.need*.35));const feed=h.human?1:TOUGH.feed(h.iq);h.ate[o.k]=(h.ate[o.k]||0)+1;h.mass+=o.d.pts*feed;h.boost=Math.min(1,h.boost+BOOST.perFood*(1+o.d.need*.4));
-  h.chain++;h.bestChain=Math.max(h.bestChain,h.chain);const [at,mult,win,word]=chainStep(h.chain),pts=Math.round(o.d.pts*feed*(o.k==='lizard'?Math.min(mult,3):h.human?mult:Math.min(mult,TOUGH.chain(h.iq)))*(S.rush?2:1)*hatPay(h));h.chainT=win*(h.perks.long?2:1);h.score+=pts;if(o.k==='gift')unwrap(h,o);
-  const best=at&&h.chain===at;if(best&&at>=100&&h.human)h.magnet=Math.max(h.magnet,4);if(h.human){h.pop+=pts;h.popT=.14}
+  h.chain++;h.bestChain=Math.max(h.bestChain,h.chain);const [at,mult,win,word]=chainStep(h.chain),pts=Math.round(o.d.pts*feed*(o.k==='lizard'?Math.min(mult,3):h.human?mult:Math.min(mult,TOUGH.chain(h.iq)))*(S.rush?2:1)*(h.frenzy>0?FRENZY.pay:1)*hatPay(h));h.chainT=win*(h.perks.long?2:1);h.score+=pts;if(o.k==='gift')unwrap(h,o);
+  const best=at&&h.chain===at;if(h.human){h.pop+=pts;h.popT=.14}
   tell(h,()=>{sfx.gulp(o.d.need,h.chain);if(best){say(word+'!',`Everything counts x${mult}`,.9);sfx.chime([660,880,1100],'square',.05,.04)}
     if(o.k==='gold'){say('Gold truck!',`+${pts} points`,1.6);sfx.chime([784,988,1175,1568,1976])}
     if(o.k==='lizard'){say('You ate the lizard!',`+${pts} points`,2.2);sfx.roar(.6);sfx.chime([523,659,784,1047,1319,1568]);shake(2.2)}else if(o.d.need>5)sfx.burp()});
+  if(h.human&&FRENZY.at.includes(h.chain))frenzy(h);
   if(o.k==='gold'||o.k==='lizard'){sparks(h.x,1.5,h.z,o.k==='gold'?60:90,o.k==='gold'?'#ffd24a':'#2ee6c4',1.8);if(h===me&&o.k==='lizard')slowmo(.6);everyone(()=>{if(me!==h)o.k==='gold'?say('Too slow',`${h.name} got the gold truck`,1.6):say(`${h.name} ate the lizard`,'',1.8)})}
   else if(o.d.need>4&&!h.human&&Math.random()<.5)talk(h,pick2(['Nom','Mine!','Tasty','More!']));
   if(o.k==='tanker'||o.k==='station')S.booms.push({h,t:.3,p:o.k==='station'?1.7:1});
-  if(S.mode!=='menu')trophy(h,o,pts);const l=levelOf(h.mass);if(l>h.lv){h.lv=l;if(h.human){dust(h.x,h.z,h.r,16,1.3);h.glow=1;tell(h,()=>{say(`Size ${l+1}`,({3:'Cars go down now',5:'Buses fit',6:'Big enough for houses',7:'Flats are on the menu',9:'Jumbo jets go down now',10:'Skyscrapers fit',12:'Go and eat the stadium',13:'Nearly everything fits',14:'The megatower is on the menu',16:'You are a black hole'})[l]||'',1);sfx.chime([523,659,784,1047])})}}}
+  if(S.mode!=='menu')trophy(h,o,pts);const l=levelOf(h.mass);if(l>h.lv){h.lv=l;if(h.human){dust(h.x,h.z,h.r,16,1.3);h.glow=1;tell(h,()=>{say(`Size ${l+1}`,({3:'Cars go down now',5:'Buses fit',6:'Big enough for houses',7:'Flats are on the menu',9:'Jumbo jets go down now',10:'Skyscrapers fit',12:'Go and eat the stadium',13:'Nearly everything fits',14:'The megatower is on the menu',16:'You are a black hole'})[l]||'',1);sfx.chime([523,659,784,1047])})}else learnt(h,l)}}
 // shove everything light enough outwards
 function shock(x,z,R,pow,max,skip){
   let n=0;for(const o of objs){if(o.d.need>max||o.st>1||o===skip||o.gr<1)continue;const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz)||.1;if(d>R)continue;if(o.st===0){if(loose.length>110||n++>70)continue;loosen(o)}
     const f=1-d/R,v=pow*f*R1(.7,1.25)/(.75+o.d.need*.3);o.vx+=dx/d*v;o.vz+=dz/d*v;o.vy+=v*R1(.7,1.1);o.wx+=R1(-5,5)*f;o.wz+=R1(-5,5)*f;o.wy+=R1(-3,3)*f;o.calm=0}}
-function boom(b){const {h,p}=b;fireball(h.x,h.z,h.r,p);shock(h.x,h.z,h.r+15*p,17*p,2.7);h.glow=2.5;for(const a of holes)if(!a.human&&foes(a,h)&&a.alive&&!b.sky&&dist(a,h)<h.r+7*p){a.stun=Math.max(a.stun,1.3);talk(a,pick2(['Ow!','Hot!','Hey!']))}if(!me)S.shake=Math.max(S.shake,2.2*p);
+function boom(b){const {h,p}=b;if(b.show){for(const c of ['#ff4fa0','#ffd21f','#2fc7ff'])sparks(h.x,2,h.z,14,c,1.7);for(const a of holes)if(foes(a,b.by)&&a.alive&&!a.human&&!isKing(a)&&dist(a,h)<a.r+7){a.stun=Math.max(a.stun,1);talk(a,pick2(['Ooh!','Aah!','Pretty!']))}}fireball(h.x,h.z,h.r,p);shock(h.x,h.z,h.r+15*p,17*p,2.7);h.glow=2.5;for(const a of holes)if(!a.human&&foes(a,h)&&a.alive&&!b.sky&&dist(a,h)<h.r+7*p){a.stun=Math.max(a.stun,1.3);talk(a,pick2(['Ow!','Hot!','Hey!']))}if(!me)S.shake=Math.max(S.shake,2.2*p);
   heard(h.x,h.z,60,()=>{shake((b.sky?1.1:2.2)*p);sfx.boom(p*(b.sky?.7:1));buzz(60*p)});tell(h,()=>say('Kaboom!','Everything nearby just got looser',1.4))}
 
 let mags=[]; // holes with a magnet running
@@ -229,25 +233,25 @@ function step(real){
   let dt=real;if(S.slow>0){S.slow-=real;dt*=.34}
   S.t+=dt;const playing=S.mode==='play',battle=S.kind!=='solo';
   if(playing){
-    if(S.pick);else if(S.count>0){const b=Math.ceil(S.count/.8);if(b!==S.beep&&b<=3){S.beep=b;everyone(()=>{say(String(b),S.dare?S.dare.rule:S.twist?`${TWISTS[S.twist][0]}! ${TWISTS[S.twist][1]}.`:S.kind==='teams'?`You are on the ${TEAMS[me.team].name.toLowerCase()}.`:b===3?`${sky.name}. ${S.kind==='solo'?'Clear the whole city.':net.on?'Most points wins.':`Rank ${S.rank+1}, ${RANKS[S.rank]}.`}`:'',.9);sfx.beep(440)})}
+    if(S.pick);else if(S.count>0){const b=Math.ceil(S.count/.8);if(b!==S.beep&&b<=3){S.beep=b;everyone(()=>{say(String(b),S.dare?S.dare.rule:S.twist?`${TWISTS[S.twist][0]}! ${TWISTS[S.twist][1]}.`:S.king?`${S.king.h.name}. ${S.king.B.line}`:S.kind==='teams'?`You are on the ${TEAMS[me.team].name.toLowerCase()}.`:b===3?`${sky.name}. ${S.kind==='solo'?'Clear the whole city.':net.on?'Most points wins.':`Rank ${S.rank+1}, ${RANKS[S.rank]}.`}`:'',.9);sfx.beep(440)})}
       S.count-=dt;if(S.count<=0){everyone(()=>{say('Go!','',.7);sfx.beep(880)});S.beep=99}}
     else if(battle){const ko=S.kind==='knockout';S.clock-=dt;const c=Math.ceil(S.clock);if(c<=(ko?5:10)&&c<S.beep){S.beep=c;everyone(()=>sfx.beep(c<=3?880:660))}
-      if(!ko&&!S.dare&&!S.rush&&S.clock<RUSH&&S.clock>0){S.rush=true;everyone(()=>{say('Double points!','Last 20 seconds',1.6);sfx.chime([523,523,784,1047],'square',.09,.05)})}
+      if(!ko&&!S.dare&&!S.king&&!S.rush&&S.clock<RUSH&&S.clock>0){S.rush=true;everyone(()=>{say('Double points!','Last 20 seconds',1.6);sfx.chime([523,523,784,1047],'square',.09,.05)})}
       if(S.clock<=0){S.clock=0;if(ko)knock();else finish()}
       S.aimed-=dt;if(!S.dare)wanted(dt)}
     else{S.clock+=dt;if(S.eaten>=total)finish()}}
   const live=!playing||S.count<=0,over=S.mode==='over';if(playing&&live)stepVortex(dt);else{whirl=[];if(over)showVortex(dt)}S.freeze=Math.max(0,S.freeze-dt);
   for(const h of holes){
-    for(const k of ['mega','magnet','turbo','small','ink','trade'])h[k]=Math.max(0,h[k]-dt);settle(h,dt);
+    for(const k of ['mega','magnet','turbo','small','ink','trade','frenzy'])h[k]=Math.max(0,h[k]-dt);settle(h,dt);
     if(h.chain&&(h.chainT-=dt)<0)h.chain=0;h.cool-=dt;h.stun=Math.max(0,h.stun-dt);h.safe=Math.max(0,h.safe-dt);
     if(!h.alive){h.r=Math.max(0,h.r-dt*h.r*9-dt);h.vx=h.vz=0;h.wait-=dt;if(h.wait<=0&&!over){spawn(h,true);tell(h,()=>say('Back in!','',.8))}continue}
-    h.r+=(goalR(h)-h.r)*(1-Math.exp(-7*dt));const cold=me&&S.freeze>0&&foes(h,S.freezer),ice=cold&&!h.human||h.stun>0;if(live&&playing&&!over&&!h.human&&!ice){if(h.ink<=0)trigger(h,dt);tempted(h,dt)}
-    const [x,z]=!live||over||ice?[0,0]:h.ai?brain(h,dt):h.link?h.link.steer(h):steer(h),push=h.boosting&&(x||z);if(x||z){const l=Math.hypot(x,z);h.fx=x/l;h.fz=z/l}
-    if(push){if(!(h.turbo>0))h.boost=Math.max(0,h.boost-BOOST.drain*dt);if(h===me)rushing(h,dt)}else h.boost=Math.min(1,h.boost+BOOST.refill*(S.kind==='mayhem'?5:1)*(h.perks.rocket?4:1)*dt);
+    h.r+=(goalR(h)-h.r)*(1-Math.exp(-7*dt));const cold=me&&S.freeze>0&&foes(h,S.freezer),ice=cold&&!h.human||h.stun>0;if(live&&playing&&!over&&!h.human&&!ice&&!isKing(h)){if(h.ink<=0)trigger(h,dt);tempted(h,dt)}
+    const [x,z]=!live||over||ice?[0,0]:isKing(h)?kingBrain(h,dt):h.ai?brain(h,dt):h.link?h.link.steer(h):steer(h),push=h.boosting&&(x||z);if(x||z){const l=Math.hypot(x,z);h.fx=x/l;h.fz=z/l}
+    if(push){if(!(h.turbo>0))h.boost=Math.max(0,h.boost-BOOST.drain*dt);if(h===me)rushing(h,dt);if(h.perks.dozer&&h.dozeT<S.t){h.dozeT=S.t+.3;shock(h.x+h.fx*(h.r+2),h.z+h.fz*(h.r+2),h.r*.8+6,10,h.r*1.15);dust(h.x+h.fx*h.r,h.z+h.fz*h.r,h.r*.7,6,1.1);nearby(h,()=>{sfx.thud(.35);shake(.35)})}}else h.boost=Math.min(1,h.boost+BOOST.refill*(S.kind==='mayhem'?5:1)*(h.perks.rocket?4:1)*dt);
     glide(h,x,z,push,cold,dt)}
   if(playing&&live){chaos(dt);stepTwist(dt);stepDare(dt);if(holes.length>1)ram()}const scary=S.boss||S.tor||S.ufo||S.herd||S.hoop?holes.concat(S.boss?{x:S.boss.o.x,z:S.boss.o.z,r:5,alive:true,me:1}:[],S.ufo?{x:S.ufo.o.x,z:S.ufo.o.z,r:3,alive:true,me:1}:[],S.tor||[],scares()):holes;
   drive(dt,S.t);stroll(dt,scary);graze();
-  mags=live?holes.filter(q=>{if(!q.alive||!(q.magnet>0||q.perks.reach))return false;const m=q.magnet>0;q.pull=m?q.r*1.7+10:q.r*1.3+3;q.grip=q.r*(m?FIT:.5);return true}):[];
+  mags=live?holes.filter(q=>{if(!q.alive||!(q.magnet>0||q.perks.reach))return false;const m=q.magnet>0;const v=q.perks.hoover;q.pull=m?q.r*1.7+10:v?q.r*1.6+7:q.r*1.3+3;q.grip=q.r*(m?FIT:v?.8:.5);return true}):[];
   for(const o of objs){
     if(o.st===0){
       if(o.shook){o.shook=0;pose(o)}if(o.gr<1){o.gr=Math.min(1,o.gr+dt*2.2);if(!o.mv)pose(o);continue}if(!live)continue;
@@ -264,11 +268,13 @@ function step(real){
   simulate(dt);stepPlugs(dt);
   for(let i=S.booms.length-1;i>=0;i--){const b=S.booms[i];if((b.t-=dt)<0){S.booms.splice(i,1);boom(b)}}
   if(live&&!over)for(const a of holes)if(a.alive)for(const b of holes)if(foes(b,a)&&b.alive&&b.r>.6&&!(b.free>S.t)&&a.r>b.r*(spinning(a)?VORTEX.level:BIGGER)&&Math.hypot(a.x-b.x,a.z-b.z)<a.r-b.r*.25){
-    if(b.perks.life&&b.slips<2){b.slips++;const [x,z]=[b.x,b.z];spawn(b,true);b.safe=2;sparks(x,.5,z,26,b.color,1.2);tell(b,()=>say('Slipped away!',b.slips<2?'One more escape left':'No escapes left',1.6));tell(a,()=>say('Slippery!',`${b.name} got away`,1.2));continue}
-    const ko=S.kind==='knockout',rev=a.human&&a.grudge===b,pay2=(rev?2:1)*(b===S.wanted?2:1),gain=Math.round(15+b.mass*.12)*pay2;b.alive=false;b.wait=ko?1.6:3;b.killer=a;b.mash=0;b.eatenN++;b.lost=ko?0:Math.ceil(b.score*.25);b.small=b.trade=0;b.mass=Math.floor(b.mass*.65);b.score=ko?0:Math.floor(b.score*.75);cast('eaten',b.i,a.i);b.lv=levelOf(b.mass);b.chain=0;const hatN=giveHats(a,b,99);a.mass+=gain;a.score+=gain*2;a.holes++;a.bite=1;a.lv=Math.max(a.lv,levelOf(a.mass));
+    if(isKing(b)&&(!(S.king.down>0)||!a.human&&crewWaits()))continue;
+    if(b.perks.life&&b.slips<(b.perks.nine?9:2)){b.slips++;const [x,z]=[b.x,b.z];spawn(b,true);b.safe=2;sparks(x,.5,z,26,b.color,1.2);tell(b,()=>{const n=(b.perks.nine?9:2)-b.slips;say('Slipped away!',n>1?`${n} escapes left`:n?'One more escape left':'No escapes left',1.6)});tell(a,()=>say('Slippery!',`${b.name} got away`,1.2));continue}
+    const ko=S.kind==='knockout',rev=a.human&&a.grudge===b,pay2=(rev?2:1)*(b===S.wanted?2:1),gain=Math.round(15+b.mass*.12)*pay2;b.alive=false;b.wait=ko?1.6:S.king&&b.team===2?1e9:3;b.killer=a;b.mash=0;b.eatenN++;b.lost=ko?0:Math.ceil(b.score*.25);b.small=b.trade=0;b.mass=S.king&&b.team===1?Math.max(GROWTH[FIGHT.lv],b.mass*.85):Math.floor(b.mass*.65);b.score=ko?0:Math.floor(b.score*.75);cast('eaten',b.i,a.i);b.lv=levelOf(b.mass);b.chain=0;const hatN=giveHats(a,b,99);a.mass+=gain;a.score+=gain*2;a.holes++;a.bite=1;a.lv=Math.max(a.lv,levelOf(a.mass));
     dust(b.x,b.z,b.r,18,1.5);sparks(b.x,.5,b.z,26,b.color,1.2);
     if(rev)a.grudge=null;tell(a,()=>{pop('+'+gain*2,a.x,a.z,1);say(rev?'Revenge!':`You swallowed ${b.name}`,hatN?hatWord(a.hats.length):pay2>1?`${b.name} paid double`:'',1.4);sfx.chime([392,523,784])});
     if(b.human){b.grudge=a;if(!a.human)talk(a,pick2(['Delicious','Got you!','Crunchy','Too slow!']),2.5);tell(b,()=>{say('Swallowed!',ko?`${a.name} wiped out your round`:S.dare?`${a.name} got you`:['Tap Spit as fast as you can to break out','Mash E to break out'],2.4);tone(300,50,.9,'sawtooth',.16);shake(1.2)});if(S.dare?.frail){finish();break}}
+    if(isKing(a))S.king.hp=Math.min(S.king.max,S.king.hp+S.king.max*.012);if(isKing(b)){beatKing(a);break}
     if(ko&&holes.filter(h=>!h.outAt).length===2){knock(b);break}}
   if(me&&playing&&live&&!S.dare)stepItems(dt);
   for(const h of holes)if(h.pop&&(h.popT-=dt)<=0){tell(h,()=>pop('+'+num(h.pop),h.x,h.z-h.r*.4,h.pop>40));h.pop=0}
@@ -282,7 +288,7 @@ function checkGoals(){for(const g of S.goals)if(!g.done&&g.v(me)>=g.n&&S.mode===
 const arrow=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,-1,-.75,0,.3,0,0,.02,0,0,-1,0,0,.02,.75,0,.3],3)),new THREE.MeshBasicMaterial({color:'#ffb000',side:THREE.DoubleSide,depthTest:false,transparent:true}));
 arrow.renderOrder=6;arrow.visible=false;scene.add(arrow);let left=null;
 function guide(){
-  let t=S.truck&&S.truck.st<2?S.truck:S.ufo&&S.ufo.o.st<2&&dist(S.ufo.o,me)>10+me.r?S.ufo.o:S.train&&S.train.cars.some(o=>o.st===0)?S.train.cars.find(o=>o.st===0):S.boss&&S.boss.o.st<2&&dist(S.boss.o,me)>16+me.r*2?S.boss.o:S.sleigh&&dist(S.sleigh,me)>14+me.r?S.sleigh:S.launch&&!S.launch.go&&dist(S.launch.o,me)>9+me.r?S.launch.o:S.hoop&&dist(S.hoop.o,me)>14+me.r?S.hoop.o:S.herd?S.herd.list.find(o=>o.st===0):null;
+  const K=S.king,far=K&&K.h.alive&&dist(K.h,me)>me.r*3+22?K.h:null;let t=K?.down>0?far:S.pin&&dist(S.pin.o,me)>me.r*2+12?S.pin.o:S.truck&&S.truck.st<2?S.truck:S.ufo&&S.ufo.o.st<2&&dist(S.ufo.o,me)>10+me.r?S.ufo.o:S.train&&S.train.cars.some(o=>o.st===0)?S.train.cars.find(o=>o.st===0):S.boss&&S.boss.o.st<2&&dist(S.boss.o,me)>16+me.r*2?S.boss.o:S.sleigh&&dist(S.sleigh,me)>14+me.r?S.sleigh:S.launch&&!S.launch.go&&dist(S.launch.o,me)>9+me.r?S.launch.o:S.hoop&&dist(S.hoop.o,me)>14+me.r?S.hoop.o:S.herd?S.herd.list.find(o=>o.st===0):null;if(!t&&!S.pin)t=far;
   if(!t&&S.kind==='solo'&&S.eaten>total*.8){if(!left||left.st>1||S.t-left.seen>.4||S.t<left.seen){let b=1e9;left=null;for(const o of objs)if(o.st<2&&!o.extra){const d=Math.hypot(o.x-me.x,o.z-me.z);if(d<b){b=d;left=o}}if(left)left.seen=S.t}t=left}
   arrow.visible=!!t&&S.mode==='play'&&me.alive;if(!arrow.visible)return;
   const dx=t.x-me.x,dz=t.z-me.z,d=Math.hypot(dx,dz)||1,k=me.r*1.1+1.6+me.r*.12;arrow.position.set(me.x+dx/d*k,.2,me.z+dz/d*k);arrow.rotation.y=Math.atan2(-dx,-dz);arrow.scale.setScalar(.9+me.r*.16)}
@@ -291,11 +297,16 @@ function guide(){
 // whose hole the camera follows: yours, whoever swallowed you, or the leader once you are out
 const eyesOf=h=>h.outAt?ranking()[0]:!h.alive&&h.killer?h.killer:h;
 const ahead_=new Vector3();
+// what to point the camera at. With a boss close by, step back and lean towards it so that you can both be seen
+const lean={k:0,x:0,z:0,d:0};
+function framed(f,dt){
+  const K=S.king,d=camOf(f.r),D=K&&K.h.alive&&K.h!==f?dist(K.h,f):1e3,k=clamp(2-D/40,0,1);lean.k+=(k-lean.k)*(1-Math.exp(-2.5*dt));if(!K)lean.k=0;if(lean.k<.002)return{x:f.x,z:f.z,d};
+  if(D<1e3){lean.x=(K.h.x-f.x)*.36;lean.z=(K.h.z-f.z)*(K.h.z<f.z?.5:.4);lean.d=38+Math.min(D,80)*.85+K.h.r*1.35}return{x:f.x+lean.x*lean.k,z:f.z+lean.z*lean.k,d:Math.max(d,lerp(d,lean.d,lean.k))}}
 // other things people run from
 const scares=()=>[S.herd?.list.find(o=>o.st===0),S.hoop?.o].filter(Boolean).map(o=>({x:o.x,z:o.z,r:4,alive:true,me:1}));
 function draw(dt){
   const wide=innerWidth/innerHeight,f=me?eyesOf(me):holes[0],menu=S.mode==='menu',tall=wide<1?1+(1-wide)*.75:1,c=S.cam,look=menu&&S.panel==='look';
-  c.d+=((look?40:menu?86:camOf(f.r)*(f.vor>0?1.22:1))*tall-c.d)*(1-Math.exp(-3*dt));const q=1-Math.exp(-(menu?2:9)*dt);c.x+=(f.x-c.x)*q;c.z+=(f.z-c.z)*q;
+  const at=framed(f,dt);c.d+=((look?40:menu?86:at.d*(f.vor>0?1.22:1))*tall-c.d)*(1-Math.exp(-3*dt));const q=1-Math.exp(-(menu?2:9)*dt);c.x+=(at.x-c.x)*q;c.z+=(at.z-c.z)*q;
   const aside=menu||!$('end').hidden?1:0;c.a+=(aside-c.a)*(menu?1:1-Math.exp(-4*dt));const d=c.d,big=innerWidth>700;
   c.yaw=menu?.5+(calm?0:S.t*.035):0;const cy=Math.cos(c.yaw),sy=Math.sin(c.yaw),px=big?-d*.17*c.a:0,pz=big?0:d*(menu?.3:.24)*c.a,tx=c.x+px*cy+pz*sy,tz=c.z-px*sy+pz*cy;
   S.shake*=Math.exp(-4.5*dt);const j=calm?0:S.shake*(.25+d*.006),jx=(Math.random()-.5)*j,jy=(Math.random()-.5)*j;
@@ -317,7 +328,7 @@ function draw(dt){
     const words=h.talkT>0?h.words:(h===S.wanted?'Wanted: ':h===S.lead?'1st ':'')+h.name,pal=!foes(h,me);if(h.tag.textContent!==words)h.tag.textContent=words;const bigger=h.r>me.r*BIGGER,smaller=me.r>h.r*BIGGER;h.tag.className=(S.freeze>0&&h!==S.freezer?'ice':h.stun>0?'hurt':pal?'pal':bigger?'bad':smaller?'good':'')+(h.talkT>0?' says':'');const c_=h.crest,[x,y]=c_?toScreen(c_.x,c_.y+c_.s*1.5,c_.z-c_.s*.6):toScreen(h.x,h.r*.42,h.z-h.r*1.15);h.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-110%)`;
     if(bigger&&!pal&&me.alive&&S.freeze<=0)danger=Math.max(danger,clamp(1.25-(Math.hypot(h.x-me.x,h.z-me.z)-h.r)/(me.r+9),0,1))});
   if(me)danger=Math.max(danger,me.ouch*1.2);post.hurtA+=((S.mode==='play'?danger*.75:0)-post.hurtA)*Math.min(1,dt*6);post.hurt.set('#c00a04');
-  U.uP.value.set(f.x,0,f.z);U.uR.value=f.r;for(const n in KIND){const t=KIND[n];t.mat.userData.on.value=menu&&!look?t.h>14?2:0:n!=='lizard'&&t.h>2.5&&t.need>=f.r*FIT?1:0}
+  U.uP.value.set(f.x,0,f.z);U.uR.value=f.r;{const k=S.king?.h;U.uKg.value.set(k?.x||0,k?.z||0,k?.r||1,k&&!menu&&k.alive&&k!==f&&dist(k,f)<95?1:0)}for(const n in KIND){const t=KIND[n];t.mat.userData.on.value=menu&&!look?t.h>14?2:0:n!=='lizard'&&n!=='pinata'&&t.h>2.5&&t.need>=f.r*FIT?1:0}
   for(const p of pops){if(p.t<=0)continue;p.t-=dt*1.25;const [x,y]=toScreen(p.x,1,p.z),u=1-Math.max(0,p.t);p.e.style.opacity=Math.min(1,Math.max(0,p.t)*3);p.e.style.transform=`translate(${x}px,${y-u*70}px) translate(-50%,-50%) scale(${(p.big?1.7:1)*(calm?1:Math.min(1,.5+u*5))})`}
   const ink=me&&S.mode==='play'?clamp(me.ink*1.5,0,1):0;if(ink!==S.inkA){S.inkA=ink;$('ink').hidden=!ink;$('ink').style.opacity=ink}
   faces(dt);stackHats(dt);if(me)guide();else arrow.visible=false;if((S.hud-=dt)<0)hud();post.draw()}
@@ -331,30 +342,32 @@ function hud(){
   document.body.classList.toggle('watching',!!me.outAt&&S.mode==='play');
   const [,m,w]=chainStep(me.chain),ch=$('chain');ch.className=m>1&&S.mode==='play'?'on m'+m:'';if(m>1){txt(ch.children[0],'x'+m);txt(ch.children[1],me.chain+' in a row');ch.children[2].firstChild.style.width=clamp(me.chainT/w/(me.perks.long?2:1),0,1)*100+'%'}
   for(const g of S.goals){txt(g.li.lastChild,g.done?'done':g.tier?`${g.tier} star${g.tier>1?'s':''}`:`${Math.min(g.n,g.v(me))}/${g.n}`);g.li.classList.toggle('done',g.done)}if(innerWidth<700&&!S.dare&&S.t>9&&!S.goals.some(g=>g.done&&S.t-(g.at??=S.t)<3))$('goals').classList.add('tuck');
-  const acts=[['magnet',me.magnet],['turbo',me.turbo],['mega',me.mega],['freeze',S.freezer===me?S.freeze:0],['small',me.small],['ink',me.ink],['trade',me.trade]].filter(a=>a[1]>0),box_=$('chips');if(box_.children.length!==acts.length||acts.some((a,i)=>box_.children[i].dataset.k!==a[0]))box_.replaceChildren(...acts.map(([k])=>{const e=document.createElement('li');e.dataset.k=k;e.style.setProperty('--c',CHIPS[k][1]);e.append(CHIPS[k][0],document.createElement('i'));return e}));
+  const acts=[['frenzy',me.frenzy],['magnet',me.frenzy>0?0:me.magnet],['turbo',me.frenzy>0?0:me.turbo],['mega',me.mega],['freeze',S.freezer===me?S.freeze:0],['small',me.small],['ink',me.ink],['trade',me.trade]].filter(a=>a[1]>0),box_=$('chips');if(box_.children.length!==acts.length||acts.some((a,i)=>box_.children[i].dataset.k!==a[0]))box_.replaceChildren(...acts.map(([k])=>{const e=document.createElement('li');e.dataset.k=k;e.style.setProperty('--c',CHIPS[k][1]);e.append(CHIPS[k][0],document.createElement('i'));return e}));
   acts.forEach(([k,t],i)=>box_.children[i].lastChild.style.width=Math.min(1,t/CHIPS[k][2])*100+'%');
   const vb=$('vortex'),full=me.charge>=1;vb.classList.toggle('ready',full);vb.style.setProperty('--v',(me.vor>0?me.vor/VORTEX.secs:me.charge)*100+'%');txt(vb.children[1],me.vor>0?'Pulling':full?'Ready':Math.floor(me.charge*100)+'%');
   const am=me.belly[me.belly.length-1],sp=$('spit');sp.classList.toggle('ready',!!am);txt(sp.children[1],am?KIND[am.k].one:'nothing yet');[...sp.children[2].children].forEach((e,i)=>e.className=i<me.belly.length?'f':'');
-  const bb=$('bossbar'),bo=S.boss,stuck=!me.alive&&me.killer&&!me.outAt&&S.kind!=='knockout'&&!S.dare;bb.hidden=!bo&&!stuck||S.mode!=='play';if(stuck){txt(bb.firstChild,touch?'Tap Spit to break out!':'Mash E to break out!');bb.classList.remove('fits');bb.lastChild.firstChild.style.width=Math.min(1,me.mash/BREAKOUT)*100+'%';txt(sp.children[1],'Break out!');sp.classList.add('ready')}else if(bo){const need=KIND.lizard.need,fits=need<me.r*FIT;txt(bb.firstChild,fits?'Swallow the lizard now!':'Giant lizard');bb.classList.toggle('fits',fits);bb.lastChild.firstChild.style.width=clamp((need-me.r*FIT)/(LIZARD.need-me.r*FIT),0,1)*100+'%'}
+  const bb=$('bossbar'),bo=S.boss,K=S.king,P=S.pin,stuck=!me.alive&&me.killer&&!me.outAt&&S.kind!=='knockout'&&!S.dare;bb.hidden=!bo&&!stuck&&!K&&!P||S.mode!=='play';bb.classList.toggle('king',!!K&&!stuck);bb.style.setProperty('--k',K?K.h.color:'#fff');if(stuck){txt(bb.firstChild,touch?'Tap Spit to break out!':'Mash E to break out!');bb.classList.remove('fits');bb.lastChild.firstChild.style.width=Math.min(1,me.mash/BREAKOUT)*100+'%';txt(sp.children[1],'Break out!');sp.classList.add('ready')}else if(K){const d=K.down>0;txt(bb.firstChild,d?`Swallow ${K.h.name} now!`:K.h.name);bb.classList.toggle('fits',d);bb.lastChild.firstChild.style.width=(d?K.down/FIGHT.down:K.hp/K.max)*100+'%'}else if(P){txt(bb.firstChild,'Giant piñata');bb.classList.remove('fits');bb.lastChild.firstChild.style.width=clamp(P.hp/P.max,0,1)*100+'%'}else if(bo){const need=KIND.lizard.need,fits=need<me.r*FIT;txt(bb.firstChild,fits?'Swallow the lizard now!':'Giant lizard');bb.classList.toggle('fits',fits);bb.lastChild.firstChild.style.width=clamp((need-me.r*FIT)/(LIZARD.need-me.r*FIT),0,1)*100+'%'}
   if(S.kind==='knockout'&&S.mode==='play'){const l=holes.filter(h=>!h.outAt).sort((a,b)=>a.score-b.score||a.human-b.human)[0]||me,early=S.clock>S.roundLen-2;bb.hidden=S.count>0;txt(bb.firstChild,early?'Last place gets filled in':l===me?'You are last!':`${l.name} is last`);bb.classList.remove('fits');bb.classList.toggle('risk',l===me&&!early);bb.lastChild.firstChild.style.width=clamp(S.clock/S.roundLen,0,1)*100+'%'}else bb.classList.remove('risk');
-  radar();if(holes.length>1){const r=ranking().filter(h=>!h.outAt||h===me),n=innerWidth<700||innerHeight<500?3:5;S.lead=r[0];let l=r.slice(0,n);if(!l.includes(me))l=[...r.slice(0,n-1),me];if(S.kind==='teams')l=l.slice(0,3).includes(me)?l.slice(0,3):[...l.slice(0,2),me];list($('board'),l,r);if(S.kind==='teams')$('board').prepend(...teamRows())}}
+  radar();if(holes.length>1){const r=ranking().filter(h=>(!h.outAt||h===me)&&!(S.king&&h.team===2)),n=innerWidth<700||innerHeight<500?3:5;S.lead=S.king?null:r[0];let l=r.slice(0,n);if(!l.includes(me))l=[...r.slice(0,n-1),me];if(S.kind==='teams')l=l.slice(0,3).includes(me)?l.slice(0,3):[...l.slice(0,2),me];list($('board'),l,r);if(S.kind==='teams')$('board').prepend(...teamRows())}}
 const teamSum=t=>holes.reduce((n,h)=>n+(h.team===t?h.score:0),0);
 function teamRow(t){const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');li.className='team'+(me.team===t?' mine':'');li.style.setProperty('--c',TEAMS[t].c);s.textContent=TEAMS[t].name.split(' ')[0];b.textContent=num(teamSum(t));li.append(s,b);return li}
 const teamRows=()=>[teamRow(me.team),teamRow(3-me.team)];
 function list(el,l,all){el.replaceChildren(...l.map(h=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');li.style.setProperty('--c',h.color);li.className=(h===me?'you':h.link||net.guest&&h.human?'pal':'')+(h===S.wanted?' wanted':'');s.textContent=`${all.indexOf(h)+1}. ${h.name}`;b.textContent=h.note??num(h.score);li.append(s,b);return li}))}
 
 function finish(){
-  if(S.mode==='over')return;S.pick=null;noCards();S.mode='over';for(const h of holes)h.boosting=false;S.winner=S.kind==='teams'?teamSum(1)>=teamSum(2)?1:2:0;
+  if(S.mode==='over')return;S.pick=null;noCards();S.mode='over';for(const h of holes)h.boosting=false;S.winner=S.kind==='teams'?teamSum(1)>=teamSum(2)?1:2:S.king?S.king.won?1:2:0;
   if(S.kind==='knockout'){const r=ranking();for(const h of r)h.note=h.outAt?mmss(h.outAt):h===r[0]&&!holes.some(q=>q!==h&&!q.outAt)?'winner':'still in'}
   if(net.host)tellOver();wrapUp(awards())}
 // the end of the match on this screen
 function wrapUp(prizes){
-  setHum(false);S.mode='over';noCards();if(!$('paused').hidden)pause(false);$('enext').hidden=$('estar').hidden=true;$('tomenu').firstChild.textContent=S.dare?'All dares':net.host?'Room':net.guest?'Leave':'Menu';$('again').firstChild.textContent=S.dare?'Try again':'Play again';$('again').hidden=net.guest;$('ewait').hidden=!net.guest;$('eawards').replaceChildren();if(S.dare)endDare();else endMatch(prizes);prize();
-  if(S.dare)say(S.goals[2].done?'Three stars!':S.dare.frail&&!me.alive?'Swallowed!':'Time!','',1);
+  setHum(false);S.mode='over';noCards();if(!$('paused').hidden)pause(false);const daily=!!S.dare?.daily;$('enext').hidden=$('estar').hidden=$('eshare').hidden=true;$('tomenu').firstChild.textContent=net.host?'Room':net.guest?'Leave':S.king?'All bosses':S.dare&&!daily?'All dares':'Menu';$('again').firstChild.textContent=S.dare?'Try again':'Play again';$('again').hidden=net.guest;$('ewait').hidden=!net.guest;$('eawards').replaceChildren();if(daily)endDaily();else if(S.dare)endDare();else if(S.king)endBoss(prizes);else endMatch(prizes);prize();
+  if(S.dare)say(!daily&&S.goals[2].done?'Three stars!':S.dare.frail&&!me.alive?'Swallowed!':'Time!','',1);
   setTimeout(()=>{if(S.mode==='over'){for(const i of ['hud','pauseb','goals','boost','spit','vortex','tauntb','bossbar'])$(i).hidden=true;$('chain').className='';$('chips').replaceChildren();$('msg').classList.add('off');$('end').hidden=false;$(!$('enext').hidden?'enext':net.guest?'tomenu':'again').focus()}},1300)}
 // what your stars have just unlocked, or what comes next
-function prize(){const st=stars(),all=[...SKINS.map(s=>[s[0]+' hole',s[1]]),...HATS.map(h=>[h[0],h[1]])].sort((a,b)=>a[1]-b[1]),fresh=all.filter(s=>s[1]>st-S.gained&&s[1]<=st),next=all.find(s=>s[1]>st);
+function prize(){const st=stars(),all=[...SKINS.map(s=>[s[0]+' hole',s[1]]),...HATS.filter(h=>!h[3]).map(h=>[h[0],h[1]])].sort((a,b)=>a[1]-b[1]),fresh=all.filter(s=>s[1]>st-S.gained&&s[1]<=st),next=all.find(s=>s[1]>st);
   $('estars').textContent=fresh.length?`Unlocked: ${fresh.map(s=>s[0]).join(' and ')}. Put it on from the menu.`:next?`${next[1]-st} more star${next[1]-st>1?'s':''} to unlock: ${next[0]}.`:'You have unlocked everything there is.'}
+function prizeList(l){$('eawards').replaceChildren(...honours(l||[]).map(a=>{const li=document.createElement('li'),b=document.createElement('b'),h=holes[a.i];li.style.setProperty('--c',h.color);b.textContent=a.t;li.append(b,` ${h===me?'You':h.name} ${a.s}`);return li}))}
+function goalLine(g){const li=document.createElement('li');li.className=g.done?'done':'';li.textContent=g.t+(g.done?'':` (${Math.min(g.n,g.v(me))} of ${g.n})`);return li}
 function endMatch(prizes){
   const solo=S.kind==='solo',ko=S.kind==='knockout',tm=S.kind==='teams',r=ranking(),pl=r.indexOf(me)+1,won=tm?S.winner===me.team:pl===1,key=ko?'knock':solo?'solo2':S.kind==='mayhem'?'mayhem':tm?'teams':'battle2',old=net.on?0:+store.get(key,0),val=solo?S.clock:me.score,rec=!net.on&&!ko&&!tm&&(!old||(solo?val<old:val>old));if(rec)store.set(key,Math.round(val));if((ko||tm)&&won&&!net.on)store.set(key,old+1);
   if(net.on&&holes.length>1){store.set('games',(+store.get('games',0)||0)+1);if(won)store.set('wins',(+store.get('wins',0)||0)+1)}
@@ -362,8 +375,7 @@ function endMatch(prizes){
   $('etitle').textContent=solo?'City cleared':tm?`${TEAMS[S.winner].name} wins`:ko&&pl===1?'Last hole standing':ko?`Out in ${ord(pl)} place`:pl===1?'You ate the most':`${ord(pl)} place`;
   $('esub').textContent=tm?`${num(teamSum(me.team))} to ${num(teamSum(3-me.team))}. You brought in ${num(me.score)} of ${won?'the winning':'your team\'s'} points.`:ko?`You outlasted ${holes.length-pl} of ${holes.length-1} rivals and reached size ${me.lv+1}.${old||pl===1&&!net.on?` Knockouts won: ${old+(pl===1?1:0)}.`:''}`:(solo?`Every last thing gone in ${mmss(S.clock)}.`:`${num(me.score)} points at size ${me.lv+1}. Best chain ${me.bestChain}.`)+(net.on?'':(rec?(old?' New best!':''):` Your best is ${solo?mmss(old):num(old)}.`));
   $('rank').hidden=solo;list($('rank'),tm?[...r].sort((a,b)=>(b.team===S.winner)-(a.team===S.winner)):r,r);if(tm){const n=r.filter(h=>h.team===S.winner).length;$('rank').insertBefore(teamRow(3-S.winner),$('rank').children[n]);$('rank').prepend(teamRow(S.winner))}
-  $('eawards').replaceChildren(...(solo?[]:honours(prizes||[])).map(a=>{const li=document.createElement('li'),b=document.createElement('b'),h=holes[a.i];li.style.setProperty('--c',h.color);b.textContent=a.t;li.append(b,` ${h===me?'You':h.name} ${a.s}`);return li}));
-  $('egoals').replaceChildren(...S.goals.map(g=>{const li=document.createElement('li');li.className=g.done?'done':'';li.textContent=g.t+(g.done?'':` (${Math.min(g.n,g.v(me))} of ${g.n})`);return li}));
+  prizeList(solo?[]:prizes);$('egoals').replaceChildren(...S.goals.map(goalLine));
   const a=Object.entries(me.ate).sort((x,y)=>KIND[y[0]].pts*Math.sqrt(y[1])-KIND[x[0]].pts*Math.sqrt(x[1])).slice(0,4).map(([k,n])=>`${n} ${n===1?KIND[k].one:KIND[k].many}`);if(me.holes)a.unshift(`${me.holes} rival hole${me.holes>1?'s':''}`);
   $('ate').textContent=a.length?`You ate ${a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]}.`:'You ate nothing at all. Impressive.';
   if(won){sfx.chime([523,659,784,1047,1319],'triangle',.11,.16);for(const c of RIMS)sparks(me.x,2,me.z,18,c,1.8)}else tone(520,260,.6,'triangle',.16);
@@ -375,23 +387,24 @@ $('rim'+clamp(+store.get('rim',0)||0,0,5)).checked=true;$('rims').addEventListen
 function menuInfo(){
   const st=stars(),sel=clamp(+store.get('skin',0)||0,0,SKINS.length-1);
   $('skins').innerHTML=SKINS.map(([n,need],i)=>`<label class="s${i}${need>st?' lock':''}" title="${n}${need>st?`: ${need} stars`:''}"><input type="radio" name="skin" id="skin${i}" value="${i}" ${need>st?'disabled':''} aria-label="${n}${need>st?`, needs ${need} stars`:''}"><i>${need>st?`<b>${need}</b>`:''}</i></label>`).join('');
-  $('skin'+(SKINS[sel][1]<=st?sel:0)).checked=true;$('starline').textContent=st?`${st} star${st>1?'s':''} so far. Goals and dares earn more.`:'Goals and dares earn stars, which unlock these.';
-  let hs=clamp(+store.get('hat',0)||0,0,HATS.length-1);if(HATS[hs][1]>st)store.set('hat',hs=0);const pics=hatPictures();
-  $('hats').innerHTML=HATS.map(([n,need,k],i)=>`<label class="${need>st?'lock':''}" title="${n}${need>st?`: ${need} stars`:''}"><input type="radio" name="hat" id="hat${i}" value="${i}" ${need>st?'disabled':''} ${i===hs?'checked':''} aria-label="${n}${need>st?`, needs ${need} stars`:''}"><i><img src="${pics[k]}" alt="">${need>st?`<b>${need}</b>`:''}</i></label>`).join('');
-  const ds=dareBest().reduce((a,n)=>a+n,0);$('dareline').textContent=ds?`${ds} of ${DARES.length*3} stars.`:`${DARES.length} mini games.`;dareCards();
+  $('skin'+(SKINS[sel][1]<=st?sel:0)).checked=true;$('starline').textContent=st?`${st} star${st>1?'s':''} so far. A red number means beat that many bosses.`:'Goals, dares and bosses earn stars, which unlock these.';
+  let hs=clamp(+store.get('hat',0)||0,0,HATS.length-1);if(!hatOpen(HATS[hs]))store.set('hat',hs=0);const pics=hatPictures();
+  $('hats').innerHTML=HATS.map((h,i)=>{const [n,need,k,b]=h,no=!hatOpen(h),why=b?`beat ${b===BOSSES.length?'every boss':b+' bosses'}`:`${need} stars`;return`<label class="${no?b?'lock boss':'lock':''}" title="${n}${no?': '+why:''}"><input type="radio" name="hat" id="hat${i}" value="${i}" ${no?'disabled':''} ${i===hs?'checked':''} aria-label="${n}${no?', locked: '+why:''}"><i><img src="${pics[k]}" alt="">${no?`<b>${b||need}</b>`:''}</i></label>`}).join('');
+  const ds=dareBest().reduce((a,n)=>a+n,0);$('dareline').textContent=ds?`${ds} of ${DARES.length*3} stars.`:`${DARES.length} games.`;dareCards();bossCards();$('dailyline').textContent=dayLine();
   const k=rank();$('rung').textContent=`Rank ${k+1} of ${RANKS.length}: ${RANKS[k]}`;$('pips').innerHTML=RANKS.map((_,i)=>`<i class="${i<=k?'f':''}"></i>`).join('');
   const b=+store.get('battle2',0),s=+store.get('solo2',0),w=+store.get('knock',0),o=+store.get('wins',0),e=$('best');e.hidden=!b&&!s&&!w&&!o&&!seenSights().length;e.textContent=[b?`Best battle: ${num(b)} points.`:'',w?`Knockouts won: ${w}.`:'',s?`Fastest solo: ${mmss(s)}.`:'',o?`Online wins: ${o}.`:'',seenSights().length?`Landmarks eaten: ${seenSights().length} of ${Object.keys(LANDMARKS).length}.`:''].filter(Boolean).join(' ')}
 $('skins').addEventListener('change',e=>{store.set('skin',e.target.value);if(S.mode==='menu'){const h=holes[0];for(const m of [h.shaft,h.pit])m.material.uniforms.uK.value=+e.target.value;if(+e.target.value===5&&!h.teeth){h.teeth=new THREE.Mesh(teethGeo,teethMat);h.g.add(h.teeth)}else if(+e.target.value!==5&&h.teeth){h.g.remove(h.teeth);h.teeth=null}}});
 $('rims').addEventListener('change',e=>{if(S.mode==='menu')for(const m of holes[0].rims)m.material.uniforms.c.value.set(e.target.value)});
 $('sky').value=store.get('sky','any');if(!$('sky').value)$('sky').value='any';$('sky').addEventListener('change',e=>{store.set('sky',e.target.value);start('menu')});
 $('name').value=store.get('name','You');$('name').addEventListener('input',e=>store.set('name',e.target.value));$('name').addEventListener('keydown',e=>{if(e.key==='Enter')$('lookdone').click()});
-function panel(p){S.panel=p;for(const id of ['menu','look','dares','party'])$(id).hidden=id!==p;if(S.mode==='menu')holes[0].skill=p==='look'?0:.45;menuInfo()}
+function panel(p){S.panel=p;for(const id of ['menu','look','dares','bosses','party'])$(id).hidden=id!==p;if(S.mode==='menu')holes[0].skill=p==='look'?0:.45;menuInfo()}
 $('hats').addEventListener('change',e=>{store.set('hat',e.target.value);if(S.mode==='menu'){const q=newHat(HATS[+e.target.value][2]);holes[0].hats=[q];holes[0].bite=1;sfx.gulp(1,4)}});
 $('lookb').onclick=()=>{audio();S.from='menu';panel('look');$('lookdone').focus()};$('lookdone').onclick=()=>{const to=net.on||S.from==='party'?'party':'menu';panel(to);if(to==='menu')$('battle').focus();else showParty()};$('daresb').onclick=()=>{audio();panel('dares');$('dback').focus()};$('dback').onclick=()=>{panel('menu');$('battle').focus()};
 const toMenu=()=>{menuInfo();start('menu')};
-$('battle').onclick=()=>{audio();$('battle').blur();start('battle')};$('solo').onclick=()=>{audio();$('solo').blur();start('solo')};$('knockout').onclick=()=>{audio();$('knockout').blur();start('knockout')};$('mayhem').onclick=()=>{audio();$('mayhem').blur();start('mayhem')};$('teams').onclick=()=>{audio();$('teams').blur();start('teams')};
+$('battle').onclick=()=>{audio();$('battle').blur();start('battle')};$('solo').onclick=()=>{audio();$('solo').blur();start('solo')};$('knockout').onclick=()=>{audio();$('knockout').blur();start('knockout')};$('mayhem').onclick=()=>{audio();$('mayhem').blur();start('mayhem')};$('teams').onclick=()=>{audio();$('teams').blur();start('teams')};$('daily').onclick=()=>{audio();$('daily').blur();start('daily')};
+$('bossb').onclick=()=>{audio();panel('bosses');$('bback').focus()};$('bback').onclick=()=>{panel('menu');$('battle').focus()};
 $('tune').setAttribute('aria-pressed',!tune.on);$('tune').onclick=()=>{tune.on=!tune.on;store.set('tune',tune.on?1:0);$('tune').setAttribute('aria-pressed',!tune.on);$('tune').blur()};
-$('again').onclick=()=>{audio();$('again').blur();start(S.kind)};$('tomenu').onclick=$('quit').onclick=()=>{if(net.on){leaveMatch();return}S.panel=S.dare?'dares':'menu';toMenu()};$('resume').onclick=()=>{$('resume').blur();pause(false)};$('pauseb').onclick=()=>{$('pauseb').blur();pause(true)};
+$('again').onclick=()=>{audio();$('again').blur();start(S.kind)};$('tomenu').onclick=$('quit').onclick=()=>{if(net.on){leaveMatch();return}S.panel=S.king?'bosses':S.dare&&!S.dare.daily?'dares':'menu';toMenu()};$('resume').onclick=()=>{$('resume').blur();pause(false)};$('pauseb').onclick=()=>{$('pauseb').blur();pause(true)};
 $('mute').setAttribute('aria-pressed',muted);$('mute').onclick=()=>{muted=!muted;store.set('mute',muted?1:0);$('mute').setAttribute('aria-pressed',muted);$('mute').blur();setHum(S.mode==='play')};
 addEventListener('resize',()=>{post.size();if(S.mode==='paused')draw(.001)});post.size();
 
@@ -402,5 +415,5 @@ function frame(now){
   requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;const dt=clamp(raw,.001,.04);
   if(S.mode!=='paused'){world(dt);draw(dt)}band();
   if(raw<.2){slowAvg=slowAvg*.98+raw*.02;if(slowAvg>.028&&S.t>4&&post.quality>0){slowAvg=0;post.quality--;post.size()}}}
-if(touch)$('how').textContent='Drag anywhere to steer. Hold Boost to speed up, tap Spit to fire what you ate or knock a shot back, tap Vortex when it is full. Boost into a rival to steal their hat.';
+if(touch)$('how').textContent='Drag anywhere to steer. Spit fires what you ate and knocks shots back. Boost into rivals to steal hats.';
 if(!window.missing){toMenu();$('loading').remove();requestAnimationFrame(frame)}

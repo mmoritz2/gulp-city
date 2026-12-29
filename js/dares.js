@@ -32,12 +32,12 @@ function stepDare(dt){const d=S.dare;if(!d)return;if(me.alive)S.lived+=dt;d.each
 const dareBest=()=>{try{const a=JSON.parse(store.get('dares','[]'));return DARES.map((_,i)=>clamp(+a[i]||0,0,3))}catch{return DARES.map(()=>0)}};
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9z"/></svg>';
 const starRow=n=>`<span class="stars" role="img" aria-label="${n} of 3 stars">${[1,2,3].map(i=>STAR.replace('<svg',`<svg class="${i<=n?'f':''}"`)).join('')}</span>`;
-const dareCount=(d,n)=>`${n} ${d.unit[n===1?0:1]}`;
+const dareCount=(d,n)=>`${num(n)} ${d.unit[n===1?0:1]}`;
 const tiers=d=>d.n.map((n,i)=>({t:dareCount(d,n),n,tier:i+1,v:d.v,done:false}));
 function dareCards(){
   const b=dareBest(),sum_=b.reduce((a,n)=>a+n,0);$('dsum').textContent=`${sum_} of ${DARES.length*3} stars. Each one counts towards new hats and hole insides.`;
   $('dgrid').replaceChildren(...DARES.map((d,i)=>{const e=document.createElement('button');e.className='go dare'+(b[i]===3?' full':'');e.innerHTML=`<b>${d.name}</b><span>${d.rule}</span>${starRow(b[i])}`;e.onclick=()=>{audio();e.blur();start('dare',i)};return e}))}
-function tierUp(g){sfx.chime([[784,1047],[784,988,1319],[784,988,1319,1568,2093]][g.tier-1],'square',.08,.07);sparks(me.x,1.5,me.z,24*g.tier,'#ffd21f',1.2);say(['One star!','Two stars!','Three stars!'][g.tier-1],g.tier<3?`${dareCount(S.dare,S.dare.n[g.tier])} for the next one`:'',1.2);if(g.tier===3)finish()}
+function tierUp(g){sfx.chime([[784,1047],[784,988,1319],[784,988,1319,1568,2093]][g.tier-1],'square',.08,.07);sparks(me.x,1.5,me.z,24*g.tier,'#ffd21f',1.2);say(['One star!','Two stars!','Three stars!'][g.tier-1],g.tier<3?`${dareCount(S.dare,S.dare.n[g.tier])} for the next one`:'',1.2);if(g.tier===3&&!S.dare.daily)finish()}
 function endDare(){
   const d=S.dare,i=S.dareAt,n=S.goals.filter(g=>g.done).length,b=dareBest(),was=b[i],v=Math.max(0,Math.floor(d.v(me)));S.gained=Math.max(0,n-was);
   if(n>was){b[i]=n;store.set('dares',JSON.stringify(b));store.set('stars',stars()+n-was)}
