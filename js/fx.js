@@ -12,7 +12,7 @@ const lin=(()=>{const m=new Map();return c=>{if(!m.has(c)){const k=new Color(c);
 function puff(o){const p=puffs[puffAt];puffAt=(puffAt+1)%PUFFS;Object.assign(p,{t:1,life:1,x:0,y:.2,z:0,vx:0,vy:0,vz:0,s0:.5,s1:2,a:.5,c:[1,1,1],kind:0,g:0,drag:1.5,r:Math.random()*TAU,vr:(Math.random()-.5)*1.5},o)}
 const ringOf=(x,z,r,n,f)=>{for(let i=0;i<n;i++){const a=Math.random()*TAU;f(x+Math.cos(a)*r,z+Math.sin(a)*r,Math.cos(a),Math.sin(a))}};
 const R1=(a,b)=>a+Math.random()*(b-a);
-const DUST='#a39480';
+let DUST='#a39480';   // each place has its own
 function dust(x,z,r,n,pow=1,c=DUST){if(n>=4)castAt(x,z,'dust',r2(x),r2(z),r2(r),Math.round(n),r2(pow),c);if(unseen(x,z))return;const k=lin(c).map(v=>v*(.55+.5*(1-sky.night)));ringOf(x,z,r,n,(X,Z,a,b)=>puff({x:X,z:Z,y:R1(.1,.6),vx:a*R1(1,4)*pow,vz:b*R1(1,4)*pow,vy:R1(.4,2.2)*pow,s0:.5*pow+r*.08,s1:R1(1.8,3.4)*pow+r*.35,a:R1(.22,.5),c:k,life:R1(.8,1.7)*Math.sqrt(pow)}))}
 function sparks(x,y,z,n,c,pow=1){castAt(x,z,'sparks',r2(x),r2(y),r2(z),Math.round(n),c,r2(pow));if(unseen(x,z))return;const k=lin(c).map(v=>v*4);for(let i=0;i<n;i++){const a=Math.random()*TAU,s=R1(2,9)*pow;puff({kind:1,x,y,z,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:R1(4,13)*pow,g:20,drag:.6,s0:R1(.08,.2)*pow,s1:.02,a:1,c:k,life:R1(.4,1)})}}
 function fireball(x,z,r,pow){
@@ -77,6 +77,8 @@ const sfx={
   squeak(){if(!ac||!every('squeak',.05))return;const f=R1(900,1500);tone(f,f*1.7,.06,'sine',.07);tone(f*1.6,f*.9,.08,'sine',.05,.06)},
   roar(p=1){if(!ac)return;const t=ac.currentTime,d=1.7;for(const [f,v] of [[92*p,.22],[139*p,.14],[61*p,.2]]){const o=ac.createOscillator(),g=ac.createGain(),b=ac.createBiquadFilter(),l=ac.createOscillator(),lg=ac.createGain();if(muted)return;o.type='sawtooth';o.frequency.setValueAtTime(f*.8,t);o.frequency.linearRampToValueAtTime(f*1.5,t+d*.3);o.frequency.exponentialRampToValueAtTime(f*.55,t+d);l.frequency.value=27;lg.gain.value=f*.16;l.connect(lg).connect(o.frequency);b.type='lowpass';b.frequency.setValueAtTime(500,t);b.frequency.linearRampToValueAtTime(1900,t+d*.35);b.frequency.linearRampToValueAtTime(300,t+d);env(g,t,v,.09,d);o.connect(b).connect(g).connect(bus);o.start(t);l.start(t);o.stop(t+d+.2);l.stop(t+d+.2)}hiss('bandpass',420,240,.8,d,.3,0,.12)},
   vortex(){if(!ac)return;hiss('bandpass',180,1500,1.6,2.6,.42,0,.5);hiss('lowpass',300,1200,.7,2.8,.3,0,.4);tone(48,96,2.8,'sine',.4,0,.3);tone(72,190,2.6,'sawtooth',.045,0,.5);tone(520,60,.5,'sine',.22,2.75)},
+  kick(p=1){if(!ac||!every('kick',.05))return;tone(170,48,.2,'sine',.42*p);tone(420,130,.07,'triangle',.16*p);hiss('lowpass',1500,200,.8,.12,.34*p)},
+  cheer(){if(!ac||!every('cheer',.8))return;hiss('bandpass',700,1250,.9,2.2,.3,0,.25);hiss('bandpass',1500,1900,1.2,1.7,.16,.12,.3);for(let i=0;i<9;i++){const f=R1(420,900);tone(f,f*R1(1.2,1.6),R1(.3,.7),'triangle',.016,R1(0,1))}},
   horn(p=1){if(!ac)return;for(const [at,d] of [[0,.38],[.5,.8]])for(const f of [277,349,415])tone(f,f*.985,d,'sawtooth',.05*p,at,.04)},
   chug(p){if(!ac||!every('chug',.17))return;hiss('bandpass',420,160,1,.1,.2*p);tone(66,40,.09,'sine',.12*p)},
   ufo(p){if(!ac||!every('ufo',.34))return;const f=R1(620,820);tone(f,f*1.35,.17,'sine',.05*p,0,.03);tone(f*1.35,f,.17,'sine',.05*p,.17,.03)},

@@ -25,6 +25,7 @@ const PLAN={battle:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[23,'
   mayhem:[[84,'A'],[75,'truck'],[66,'B'],[55,'lizard'],[44,'C'],[32,'D'],[21,'pinata']],
   knockout:[[11,'A'],[32,'B'],[54,'C'],[76,'D']],
   teams:[[107,'A'],[92,'truck'],[76,'B'],[58,'lizard'],[42,'C'],[23,'pinata']],
+  ball:[[122,'ducks'],[88,'goldball'],[54,'meteors']],
   boss:[[118,'truck'],[84,'A'],[48,'B']],
   solo:[[30,'A'],[70,'B'],[110,'lizard'],[150,'C'],[200,'D'],[250,'A'],[300,'B'],[350,'C']]};
 
@@ -32,7 +33,7 @@ const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k),
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, TAU=Math.PI*2, lerp=(a,b,u)=>a+(b-a)*u;
 // The ladder. Win to go up one, win by double to go up two, finish in the last two to go down one.
 const RANKS=['Drain','Pothole','Manhole','Ditch','Quarry','Crater','Sinkhole','Canyon','Abyss','Black Hole'];
-const TILT={battle:-.8,mayhem:1.3,knockout:-1,teams:-.3};    // rungs added in each mode, because some are naturally easier
+const TILT={battle:-.8,mayhem:1.3,knockout:-1,teams:-.3,ball:.8};    // rungs added in each mode, because some are naturally easier
 // How good rivals are, from u=0 on the bottom rung to u=1 at the top
 const TOUGH={
   pace:u=>[lerp(.62,.9,u),lerp(.82,1.06,u)],   // slowest and quickest rival, as a share of your top speed
@@ -73,25 +74,25 @@ const TEAMS=[null,{name:'Red team',c:'#ff3d2e',shades:['#ff3d2e','#ff8a3d','#ff6
 
 // Three of these are picked for each match. `v` reads progress, `n` is the target.
 const GOALS=[
-  {t:'Eat 6 taxis',n:6,v:m=>m.ate.taxi||0},
-  {t:'Eat 35 people',n:35,v:m=>m.ate.person||0},
-  {t:'Eat 30 cars',n:30,v:m=>m.ate.car||0},
-  {t:'Eat 3 buses',n:3,v:m=>m.ate.bus||0},
-  {t:'Eat 6 houses',n:6,v:m=>(m.ate.house||0)+(m.ate.villa||0)},
-  {t:'Eat a skyscraper',n:1,v:m=>m.ate.tower||0},
-  {t:'Eat a doughnut shop',n:1,has:'donut',v:m=>m.ate.donut||0},
-  {t:'Blow up a tanker',n:1,v:m=>(m.ate.tanker||0)+(m.ate.station||0)},
+  {t:'Eat 6 taxis',at:{moon:'Eat 6 moon taxis',candy:'Eat 6 lemon taxis'},n:6,v:m=>m.ate.taxi||0},
+  {t:'Eat 35 people',at:{moon:'Eat 35 astronauts',candy:'Eat 35 gingerbread people'},n:35,v:m=>m.ate.person||0},
+  {t:'Eat 30 cars',at:{moon:'Eat 30 moon buggies',candy:'Eat 30 sweet cars'},n:30,v:m=>m.ate.car||0},
+  {t:'Eat 3 buses',at:{moon:'Eat 3 moon buses',candy:'Eat 3 chocolate buses'},n:3,v:m=>m.ate.bus||0},
+  {t:'Eat 6 houses',at:{moon:'Eat 6 dome homes',candy:'Eat 6 sweet houses'},n:6,v:m=>(m.ate.house||0)+(m.ate.villa||0)},
+  {t:'Eat a skyscraper',at:{moon:'Eat a ring tower',candy:'Eat a macaron tower'},n:1,v:m=>m.ate.tower||0},
+  {t:'Eat a doughnut shop',at:{moon:'Eat a saucer café'},n:1,has:'donut',v:m=>m.ate.donut||0},
+  {t:'Blow up a tanker',at:{moon:'Blow up an oxygen tanker',candy:'Pop a fizzy tanker'},n:1,v:m=>(m.ate.tanker||0)+(m.ate.station||0)},
   {t:'Chain 100 in a row',n:100,v:m=>m.bestChain},
   {t:'Reach size 10',n:10,v:m=>m.lv+1},
   {t:'Reach size 14',n:14,v:m=>m.lv+1},
   {t:'Clear 3 city blocks',n:3,v:m=>m.clears},
   {t:'Eat a Ferris wheel',n:1,v:m=>(m.ate.wheel||0)+(m.ate.hoop||0)},
-  {t:'Eat 8 zoo animals',n:8,v:m=>PETS.reduce((n,k)=>n+(m.ate[k]||0),0)},
-  {t:'Eat the jet',n:1,v:m=>m.ate.jet||0},
-  {t:'Eat the rocket',n:1,v:m=>m.ate.rocket||0},
+  {t:'Eat 8 zoo animals',at:{moon:'Eat 8 aliens',candy:'Eat 8 sweet animals'},n:8,v:m=>PETS.reduce((n,k)=>n+(m.ate[k]||0),0)},
+  {t:'Eat the jet',at:{moon:'Eat the space shuttle'},n:1,v:m=>m.ate.jet||0},
+  {t:'Eat the rocket',at:{candy:'Eat the rocket lolly'},n:1,v:m=>m.ate.rocket||0},
   {t:'Eat 5 container stacks',n:5,v:m=>m.ate.stack||0},
   {t:'Stop the runaway wheel',n:1,v:m=>m.ate.hoop||0,ev:'hoop'},
-  {t:'Eat 40 trees',n:40,v:m=>['tree','pine','palm','xmas','bigtree'].reduce((n,k)=>n+(m.ate[k]||0),0)},
+  {t:'Eat 40 trees',at:{moon:'Eat 40 dishes, spires or crystals',candy:'Eat 40 lollies, flosses or canes'},n:40,v:m=>['tree','pine','palm','xmas','bigtree'].reduce((n,k)=>n+(m.ate[k]||0),0)},
   {t:'Grab 4 power-ups',n:4,v:m=>m.powers},
   {t:'Swallow 2 rivals',n:2,v:m=>m.holes,battle:1},
   {t:'Hit rivals 4 times',n:4,v:m=>m.hits,battle:1,boss:1},
@@ -110,6 +111,7 @@ const GOALS=[
   {t:'Go into a frenzy',n:1,v:m=>m.frenzies},
   {t:'Burst the piñata',n:1,v:m=>m.burst,ev:'pinata',battle:1},
   {t:'Eat 40 sweets',n:40,v:m=>m.ate.sweet||0,ev:'pinata'},
+  {t:'Eat 15 falling sweets',n:15,v:m=>m.ate.sweet||0,ev:'sweets'},
   {t:'Combine two upgrades',n:1,v:m=>m.fused,battle:1},
   {t:'Catch the gold truck',n:1,v:m=>m.ate.gold||0,ev:'truck'}];
 

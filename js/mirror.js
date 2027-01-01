@@ -13,7 +13,7 @@ function fromHost(m){
   if(Array.isArray(m.e))for(const e of m.e)if(Array.isArray(e)&&own(SHOW,e[0]))try{SHOW[e[0]](...e.slice(1))}catch{}
   feed.q.push(m);if(document.hidden&&feed.q.length>100)while(feed.q.length)apply(feed.q.shift())}
 function begin(t){
-  if(!own(PLAYS,t.kind)||!own(SKIES,t.sky)||!Array.isArray(t.who)||t.who.length<1||t.who.length>HOLES||!t.who[t.you])return;clearFeed();const i=t.you|0;S.bossAt=clamp(fin(t.boss)|0,0,BOSSES.length-1);if(t.kind==='boss'&&![1,2].every(n=>t.who.some(p=>p?.team===n)))return;
+  if(!own(PLAYS,t.kind)||!own(SKIES,t.sky)||!Array.isArray(t.who)||t.who.length<1||t.who.length>HOLES||!t.who[t.you])return;clearFeed();const i=t.you|0;S.bossAt=clamp(fin(t.boss)|0,0,BOSSES.length-1);if(t.kind==='boss'&&![1,2].every(n=>t.who.some(p=>p?.team===n))||t.kind==='ball'&&!t.who.every(p=>p?.team===1||p?.team===2))return;
   start(t.kind,-1,{seed:fin(t.seed)|0,sky:t.sky,twist:own(TWISTS,t.twist)?t.twist:'',you:i,evs:Array.isArray(t.evs)?t.evs.map(String):[],who:t.who.map(p=>({...tidyLook(p),ai:!!p.ai,team:[0,1,2].includes(p.team)?p.team:0}))})}
 const born=c=>{const [,id,k,s,...rgb]=c;if(!own(KIND,k)||!KIND[k].mesh)return;let o=objs[id];if(!o){if(id!==objs.length||KIND[k].list.length>=KIND[k].mesh.instanceMatrix.count)return;o=add(k,0,-300);KIND[o.k].list.push(o);o.extra=1;o.st=3}
   if(o.extra&&o.k===k){o.s=clamp(fin(s,1),.2,3);o.c=rgb.map(v=>fin(v,1));o.y=o.d.h*o.s/2}};
@@ -23,7 +23,7 @@ const SHOW={
   sfx:(k,...a)=>{if(own(sfx,k))sfx[k](...a)},shake:v=>shake(clamp(fin(v),0,3)),hint:k=>{if(own(HINTS,k))hint(k)},learn:(k,n)=>{if(Object.values(HINTS).some(h=>h[0]===k))learn(k,clamp(fin(n,1),0,9))},
   cards:(ks,f,n)=>{ks=ks.filter(k=>own(PERKS,k)).slice(0,3);if(ks.length)cards(ks,!!f,clamp(fin(n,9),1,30))},gained:k=>{if(own(PERKS,k))gained(k)},
   dust:(x,z,r,n,p,c)=>dust(fin(x),fin(z),fin(r,1),few(n),fin(p,1),hue(c)),sparks:(x,y,z,n,c,p)=>sparks(fin(x),fin(y),fin(z),few(n),hue(c),fin(p,1)),fireball:(x,z,r,p)=>fireball(fin(x),fin(z),fin(r,1),clamp(fin(p,1),.1,2)),rubble:(x,z,r,n,c,p)=>rubble(fin(x),fin(z),fin(r,1),few(n),hue(c),fin(p,1)),
-  talk:(i,t,s)=>{if(hole(i))talk(hole(i),line(t),clamp(fin(s,1),.2,4))},hop:i=>{hole(i).hop=1},hats:(a,b,n)=>giveHats(hole(a),hole(b),clamp(fin(n),0,99)),
+  talk:(i,t,s)=>{if(hole(i))talk(hole(i),line(t),clamp(fin(s,1),.2,4))},hop:i=>{hole(i).hop=1},goal:t=>{if(S.pits.length)goalShow(t===2?2:1)},hats:(a,b,n)=>giveHats(hole(a),hole(b),clamp(fin(n),0,99)),
   sight:k=>{if(own(LANDMARKS,k))sight(k)},item:(n,k,x,z)=>{if(own(POWERS,k)&&S.items.length<40)placeItem(n,k,fin(x),fin(z))},took:n=>{const it=S.items.find(i=>i.n===n);if(it)it.t=0},ring:(x,z,t,r,s)=>ringAt(fin(x),fin(z),clamp(fin(t,1),.1,4),clamp(fin(r,2.2),.5,60),clamp(fin(s,5),-60,60)),
   eaten:(b,a)=>{hole(b).killer=hole(a);hole(b).mash=0},plug:(x,z,r)=>plugAt(fin(x),fin(z),clamp(fin(r,1),1,30)),out:(i,x,z,r)=>{const h=hole(i);h.outAt=S.t||.01;h.alive=false;h.killer=null;plugAt(fin(x),fin(z),Math.max(1.2,fin(r,1)*1.12))},
   who:(i,name,c,k,p)=>{const h=hole(i);if(h===seat)return;h.human=!!p;dress(h,tidyLook({name,color:c,skin:k}))},shot:(id,a,b,x,y,z,vx,vy,vz)=>{const o=objs[id];if(o)o.fired={h:hole(a),T:hole(b)||null,t:0}}};
@@ -57,6 +57,7 @@ function apply(m){
   if('herd'in w)S.herd=w.herd?{dx:fin(w.herd[0]),dz:fin(w.herd[1]),list:w.herd.slice(2,24).map(o_).filter(Boolean)}:null;if('hoop'in w)S.hoop=w.hoop&&o_(w.hoop[0])?{o:o_(w.hoop[0])}:null;if(w.hoop)KIND.hoop.need=fin(w.hoop[1],HOOP.need);
   if('lc'in w)S.launch=w.lc&&o_(w.lc[0])?{o:o_(w.lc[0]),t:fin(w.lc[1]),go:w.lc[2]?1:0}:null;
   if('pin'in w)S.pin=w.pin&&o_(w.pin[0])?{o:o_(w.pin[0]),hp:fin(w.pin[1]),max:fin(w.pin[2],1)}:null;if(w.kg&&S.king)Object.assign(S.king,{hp:fin(w.kg[0]),max:Math.max(1,fin(w.kg[1],1)),down:fin(w.kg[2])});
+  if(Array.isArray(w.fb)&&S.pits.length){const [a,b,r,x,...l]=w.fb;S.tally=[0,fin(a),fin(b)];S.extra=x?1:0;for(const p of S.pits)p.r=clamp(fin(r,FOOT.pit),1,20);S.balls=l.slice(0,4).filter(q=>Array.isArray(q)&&o_(q[0])?.k==='football').map(q=>({o:o_(q[0]),gold:!!q[1],wait:q[2]?1:0,sink:null}))}
   if('truck'in w)S.truck=o_(w.truck)||null;if('tor'in w)S.tor=w.tor?{x:S.tor?.x??fin(w.tor[0]),z:S.tor?.z??fin(w.tor[1]),tx:fin(w.tor[0]),tz:fin(w.tor[1]),t:fin(w.tor[2])}:null;
   if('sl'in w){if(!w.sl)S.sleigh=null;else{const q={};['x','z','y','vx','vz','ry','t','hit','high'].forEach((k,i)=>q[k]=fin(w.sl[i]));if(S.sleigh&&dist(q,S.sleigh)<8)S.sleigh.hit=Math.max(S.sleigh.hit,q.hit);else S.sleigh=q}}
   if(w.fz){S.freeze=fin(w.fz[0]);S.freezer=hole(w.fz[1])||null}if('want'in w)S.wanted=hole(w.want)||null;if('rush'in w)S.rush=!!w.rush;if('len'in w)S.roundLen=Math.max(1,fin(w.len,1));
@@ -100,6 +101,7 @@ function things(dt){
     if(b!==a){const n=1/(b.t-a.t);o.vx=(b.x-a.x)*n;o.vy=(b.y-a.y)*n;o.vz=(b.z-a.z)*n}
     if(o.k==='lizard'&&o.st===0){o.amp=.8;o.ph+=Math.min(1,Math.hypot(o.x-px,o.z-pz))*.36}
     if(o.st===0&&PETS.includes(o.k)){o.amp=1.2;o.ph+=Math.min(1,Math.hypot(o.x-px,o.z-pz))*(o.k==='penguin'?2.6:1.15)}if(o.k==='hoop'&&o.st===0)o.ph-=Math.min(2,Math.hypot(o.x-px,o.z-pz))/HOOP.R;
+    if(o.k==='football'&&g&&me.alive){const D=Math.hypot(o.x-g.x,o.z-g.z)-me.r*.55-FOOT.R;shift(o,clamp(1-D/5,0,1))}
     if(o.st===1){const D=g&&me.alive?Math.hypot(o.x-g.x,o.z-g.z)-me.r:99,w=clamp(1-(D-1)/7,0,1);o.wp=(o.wp||0)+(w-(o.wp||0))*Math.min(1,dt*12);shift(o,o.wp);if(o.air&SHOT){if(o.fired){o.shot=o.fired;o.fired=null}else if(!o.shot)o.shot={h:null,T:null};trail(o,dt)}else o.shot=null;if(o.air&HOT){burn(o)}}
     pose(o)}
   for(let i=loose.length-1;i>=0;i--)if(loose[i].st!==1)loose.splice(i,1);

@@ -1,12 +1,12 @@
 /* Playing with friends. There is no game server: one player's browser hosts the match and the others connect straight to it.
    PeerJS introduces the browsers to each other; after that everything goes between them.
    Whatever arrives from another browser is checked before use, and names are only ever shown as plain text. */
-const SITE='https://mmoritz2.github.io/gulp-city/',WIRE=9;   // raise WIRE whenever the messages change, so an old page can't join a new one
+const SITE='https://mmoritz2.github.io/gulp-city/',WIRE=10;   // raise WIRE whenever the messages change, so an old page can't join a new one
 const PEERJS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'];
 const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]; // these only tell a browser its own address; nothing of the game passes through them
 const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ',ROOM='gulp-city-'+WIRE+'-',MOST=8;
 const BOTS={none:3,easy:1,normal:4,hard:7};                  // the rung of the ladder computer holes play at
-const PLAYS={battle:'Battle',teams:'Teams',knockout:'Knockout',mayhem:'Mayhem',boss:'Boss fight'};
+const PLAYS={battle:'Battle',teams:'Teams',ball:'Hole ball',knockout:'Knockout',mayhem:'Mayhem',boss:'Boss fight'};
 Object.assign(net,{kind:'battle',bots:'normal',side:1,code:'',peer:null,line:null,room:null,busy:'',note:'',beat:0,tick:0,over:null,heart:null});
 const tidyName=v=>String(v??'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,14)||'Friend';
 const tidyLook=p=>({name:tidyName(p?.name),color:/^#[0-9a-f]{6}$/i.test(p?.color)?p.color:RIMS[1],skin:clamp(fin(p?.skin)|0,0,SKINS.length-1),hat:own(HAT_MODELS,p?.hat)?p.hat:'party'});
@@ -74,9 +74,9 @@ function drop(l,why){
   if(l.look)shareRoom()}
 // someone arrived in the middle of a match: give them one of the computer's holes
 function slotIn(l){
-  const t=S.kind==='teams'?l.side:0,free=ranking().filter(h=>!h.human&&!h.outAt&&!(S.king&&h.team===2)),h=free.find(h=>h.left&&h.name===l.look.name)||free.filter(h=>!t||h.team===t)[1]||free[0];if(!h)return; // somebody coming back gets their own hole
+  const t=twoTeams(S.kind)?l.side:0,free=ranking().filter(h=>!h.human&&!h.outAt&&!(S.king&&h.team===2)),h=free.find(h=>h.left&&h.name===l.look.name)||free.filter(h=>!t||h.team===t)[1]||free[0];if(!h)return; // somebody coming back gets their own hole
   h.left=0;
-  Object.assign(h,{human:true,ai:false,link:l,picked:PICKS.filter(n=>h.lv>=n).length-1,flee:null,prey:null});l.hole=h;dress(h,{...l.look,color:t||holes.some(q=>q!==h&&q.color===l.look.color)?h.color:l.look.color});cast('who',h.i,h.name,h.color,h.skin,1);
+  Object.assign(h,{human:true,ai:false,link:l,picked:pickSizes().filter(n=>h.lv>=n).length-1,flee:null,prey:null});l.hole=h;dress(h,{...l.look,color:t||holes.some(q=>q!==h&&q.color===l.look.color)?h.color:l.look.color});cast('who',h.i,h.name,h.color,h.skin,1);
   l.out=[];l.sent={};send(l,{start:ticket(l)});for(const o of objs)if(o.extra)o.told=0;const a=objs.filter(o=>o.extra).map(birth);
   for(const o of objs)if(o.st||o.moved||o.extra||o.home&&!o.mv)a.push(stateOf(o));for(let i=0;i<a.length;i+=150)send(l,{T:S.t,o:a.slice(i,i+150)});
   l.out.push(...S.items.map(it=>['item',it.n,it.type,r2(it.x),r2(it.z)]),...plugs.filter(p=>p.r).map(p=>['plug',r2(p.m.position.x),r2(p.m.position.z),r2(p.r)]));for(const q of holes)if(q!==h)tell(q,()=>say(`${h.name} joined`,'',1.3))}
@@ -94,8 +94,8 @@ const birth=o=>['n',o.id,o.k,r2(o.s),...o.c.map(r3)];
 const stateOf=o=>o.st===3?[o.id,3]:o.st===2?[o.id,2,o.hole.i,...where(o),r2(o.vy),r2(o.wx),r2(o.wy),r2(o.wz)]:o.st===1?[o.id,1,...where(o)]:o.mv&&!o.extra?[o.id,0,1,o.gr<1?1:0]:[o.id,0,0,o.gr<1?1:0,...where(o)];
 function changes(){const a=[];for(const o of objs){if(o.fresh){o.fresh=0;a.push(birth(o));o.sent=-1}if(o.st!==o.sent){o.sent=o.st;a.push(stateOf(o))}}return a}
 const worldNow=()=>({boss:S.boss?[S.boss.o.id,r2(KIND.lizard.need)]:0,ufo:S.ufo?[S.ufo.o.id,S.ufo.on?1:0,S.ufo.down?1:0]:0,train:S.train?[S.train.dx,S.train.dz,...S.train.cars.map(o=>o.id)]:0,truck:S.truck?S.truck.id:-1,herd:S.herd?[S.herd.dx,S.herd.dz,...S.herd.list.map(o=>o.id)]:0,hoop:S.hoop?[S.hoop.o.id,r2(KIND.hoop.need)]:0,lc:S.launch?[S.launch.o.id,Math.max(0,Math.ceil(S.launch.t)),S.launch.go]:0,
-  tor:S.tor?[S.tor.x,S.tor.z,S.tor.t].map(r2):0,sl:S.sleigh?['x','z','y','vx','vz','ry','t','hit','high'].map(k=>r2(S.sleigh[k])):0,fz:[r2(S.freeze),S.freezer?S.freezer.i:-1],want:S.wanted?S.wanted.i:-1,rush:S.rush?1:0,len:S.roundLen,pin:S.pin?[S.pin.o.id,r2(S.pin.hp),S.pin.max]:0,kg:S.king?[r2(S.king.hp),r2(S.king.max),S.king.down>0?r2(S.king.down):0]:0,hats:holes.map(h=>h.hats.map(q=>q.k).join())});
-const NUMS=['hits','swats','vors','holes','powers','bestChain','topHats','snatched','downed','broke','clears','chain','chainT','mega','magnet','turbo','small','ink','trade','tradeLv','mash','safe','frenzy','frenzies','burst','fused','dmg'];
+  tor:S.tor?[S.tor.x,S.tor.z,S.tor.t].map(r2):0,sl:S.sleigh?['x','z','y','vx','vz','ry','t','hit','high'].map(k=>r2(S.sleigh[k])):0,fz:[r2(S.freeze),S.freezer?S.freezer.i:-1],want:S.wanted?S.wanted.i:-1,rush:S.rush?1:0,len:S.roundLen,pin:S.pin?[S.pin.o.id,r2(S.pin.hp),S.pin.max]:0,kg:S.king?[r2(S.king.hp),r2(S.king.max),S.king.down>0?r2(S.king.down):0]:0,fb:S.pits.length?[S.tally[1],S.tally[2],r2(S.pits[0].r),S.extra,...S.balls.map(b=>[b.o.id,b.gold?1:0,b.sink||b.wait>0?1:0])]:0,hats:holes.map(h=>h.hats.map(q=>q.k).join())});
+const NUMS=['hits','swats','vors','holes','powers','bestChain','topHats','snatched','downed','broke','clears','chain','chainT','mega','magnet','turbo','small','ink','trade','tradeLv','mash','safe','frenzy','frenzies','burst','fused','dmg','scored','assists','saves','boots','golds'];
 const mineNow=h=>({ate:h.ate,belly:h.belly.map(o=>o.k),n:NUMS.map(k=>r2(h[k]))});
 const news=(l,o)=>{const d={};let any=0;for(const k in o){const s=JSON.stringify(o[k]);if(l.sent[k]!==s){l.sent[k]=s;d[k]=o[k];any=1}}return any?d:null};
 function tellOver(){net.over={win:S.winner,prizes:awards(),end:holes.map(h=>[h.score,h.lv,r2(h.outAt),h.note||''])}}
@@ -118,11 +118,11 @@ function stamp(l,a){
   const e=eyesOf(l.hole),R=viewOf(e)+15,pick_=[],all=net.movers;for(let i=0;i<all.length&&pick_.length<MOVERS;i++){l.mv=(l.mv+1)%all.length;const m=all[l.mv];if(Math.hypot(m.o.x-e.x,m.o.z-e.z)<R)pick_.push(m)}
   const b=new Uint8Array(a.byteLength+1+pick_.length*5);b.set(new Uint8Array(a));const v=new DataView(b.buffer);v.setUint32(10,l.in.t);v.setUint16(14,clamp(performance.now()-l.at,0,65535));let p=a.byteLength;v.setUint8(p++,pick_.length);
   for(const m of pick_){v.setUint16(p,m.o.id);v.setUint16(p+2,((m.s/lapOf(m))%1)*65535);v.setInt8(p+4,m.walk?m.dir:clamp(m.v*10,0,127));p+=5}return b.buffer}
-const lapOf=m=>m.walk?8*m.off:LOOP,viewOf=h=>camOf(h.r)*1.25+8;
+const lapOf=m=>m.walk?8*m.off:LOOP,viewOf=h=>(S.pits.length?Math.max(camOf(h.r),FOOT.view)+24:camOf(h.r))*1.25+8;
 /* [3, sent at] then 12 bytes for each thing tumbling about near this player */
 const SHOT=1<<15,HOT=1<<14;
 function packThings(l){
-  const e=eyesOf(l.hole),R=viewOf(e);let a=loose.filter(o=>o.st===1&&Math.hypot(o.x-e.x,o.z-e.z)<R+o.d.big);for(const o of [S.boss?.o,S.ufo&&!S.ufo.down?S.ufo.o:null,S.truck,S.hoop?.o,S.launch?.go?S.launch.o:null,S.pin?.o,...(S.train?S.train.cars:[]),...(S.herd?S.herd.list.filter(o=>o.mv):[])])if(o&&o.st===0)a.push(o);
+  const e=eyesOf(l.hole),R=viewOf(e);let a=loose.filter(o=>o.st===1&&Math.hypot(o.x-e.x,o.z-e.z)<R+o.d.big);for(const o of [S.boss?.o,S.ufo&&!S.ufo.down?S.ufo.o:null,S.truck,S.hoop?.o,S.launch?.go?S.launch.o:null,S.pin?.o,...S.balls.map(b=>b.o),...(S.train?S.train.cars:[]),...(S.herd?S.herd.list.filter(o=>o.mv):[])])if(o&&o.st===0)a.push(o);
   if(a.length>96){const k=Math.ceil(a.length/96);a=a.filter(o=>(o.id+net.tick)%k===0)}if(!a.length)return null;
   const b=new ArrayBuffer(5+a.length*12),v=new DataView(b);v.setUint8(0,3);v.setFloat32(1,S.t);let p=5;
   for(const o of a){v.setUint16(p,o.id|(o.shot?SHOT:0)|(o.hot?HOT:0));v.setInt16(p+2,clamp(o.x*GRID,-32000,32000));v.setInt16(p+4,clamp(o.y*GRID,-32000,32000));v.setInt16(p+6,clamp(o.z*GRID,-32000,32000));v.setUint32(p+8,packQ(o.q));p+=12}return b}
@@ -137,7 +137,7 @@ const linkTo=code=>(/^(localhost|127\.|\[)/.test(location.hostname)||!location.p
 function showParty(){
   const inRoom=net.on,wait=!!net.busy;if(net.host)net.room=roomNow();const r=net.room;
   $('pout').hidden=inRoom||wait;$('pout').classList.toggle('asked',!!net.asked);$('pcode').previousSibling.textContent=net.asked?'Room code':'Or join with a code';$('pin').hidden=!inRoom;$('pstat').textContent=net.busy||net.note;$('pstat').hidden=!$('pstat').textContent;$('pback').firstChild.textContent=inRoom?'Leave':wait?'Cancel':'Back';$('pname').disabled=wait;$('pname').parentNode.hidden=inRoom;if(!inRoom||!r)return;
-  $('pcodeb').textContent=net.code;$('pset').hidden=$('pgo').hidden=!net.host;$('pkind').value=net.kind;$('pbots').value=net.bots;const alone=r.who.length<2,tm=r.kind==='teams';
+  $('pcodeb').textContent=net.code;$('pset').hidden=$('pgo').hidden=!net.host;$('pkind').value=net.kind;$('pbots').value=net.bots;const alone=r.who.length<2,tm=twoTeams(r.kind);
   $('pgo').disabled=net.host&&net.bots==='none'&&alone;
   $('plist').replaceChildren(...r.who.map((p,i)=>{const li=document.createElement('li'),s=document.createElement('span');s.textContent=p.name+(net.host&&!i||net.guest&&i===r.you?' (you)':i?'':' (host)');li.style.setProperty('--c',tm?TEAMS[p.side].c:p.color);li.append(s);
     if(tm){const b=document.createElement('button'),mine=net.host||i===r.you;b.textContent=TEAMS[p.side].name;b.disabled=!mine;b.onclick=()=>{const to=3-p.side;if(net.guest){send(net.line,{side:to});return}if(i)net.links.filter(l=>l.look)[i-1].side=to;else net.side=to;shareRoom()};li.append(b)}

@@ -68,13 +68,13 @@ const LANDMARKS={wheel:['Ferris wheel','Round and round and down'],bigtop:['Circ
   crane:['Dockside crane','That is one way to unload'],stadium:['Stadium','Full time'],lizard:['Giant lizard','Tastes like chicken'],megatower:['Megatower','Eighty floors in one bite']};
 const seenSights=()=>store.get('sights','').split(',').filter(k=>own(LANDMARKS,k));
 function sight(k){if(sink){sink.push(['sight',k]);return}
-  const l=seenSights(),[name,line_]=LANDMARKS[k],fresh=!l.includes(k)&&!S.dare;if(!fresh){if(k!=='lizard'&&k!=='carousel')say(`${name}!`,line_,1.3);return}
+  const l=seenSights(),[name,line_]=place.sights?.[k]||LANDMARKS[k],fresh=!l.includes(k)&&!S.dare;if(!fresh){if(k!=='lizard'&&k!=='carousel')say(`${name}!`,line_,1.3);return}
   l.push(k);store.set('sights',l.join());store.set('stars',stars()+1);S.gained++;say(`${name}!`,`New landmark, ${l.length} of ${Object.keys(LANDMARKS).length}. One star.`,2);sfx.chime([659,784,988,1319,1568],'triangle',.08,.12)}
 // called whenever something has been paid for
 function trophy(h,o,pts){
   if(o.k==='rocket'&&S.launch&&!S.launch.go){const n=300*(S.rush?2:1);h.score+=n;h.turbo=Math.max(h.turbo,10);h.boost=1;everyone(()=>{if(me===h){pop(`Launch cancelled! +${n}`,h.x,h.z,1)}else say('Launch cancelled',`${h.name} ate the rocket`,1.6)})}
   if(o.k==='hoop')everyone(()=>me===h?say('You ate the runaway wheel!',`+${pts} points`,1.8):say(`${h.name} ate the wheel`,'',1.4));
-  if(!own(LANDMARKS,o.k))return;sparks(h.x,1.5,h.z,46,'#ffd24a',1.6);if(h.human)tell(h,()=>{sight(o.k);sfx.chime([523,784,1047],'triangle',.06,.09)});else if(o.k==='megatower')everyone(()=>say(`${h.name} ate the megatower`,'',1.6))}
+  if(!own(LANDMARKS,o.k))return;sparks(h.x,1.5,h.z,46,'#ffd24a',1.6);if(h.human)tell(h,()=>{sight(o.k);sfx.chime([523,784,1047],'triangle',.06,.09)});else if(o.k==='megatower')everyone(()=>say(`${h.name} ate the ${o.d.one}`,'',1.6))}
 
 /* ───────── Clearing a block ───────── */
 const BLOCKS={R:'Houses',C:'Shops',D:'Offices',T:'Skyscraper',S:'Stadium',L:'Petrol station',P:'Park',F:'Fairground',Z:'Zoo',A:'Airfield',K:'Launch pad',Y:'Container yard',M:'Megatower'};
@@ -82,4 +82,4 @@ function cleared(h,b,i){
   const x=(i%N+.5)*PITCH-HALF,z=((i/N|0)+.5)*PITCH-HALF,n=Math.round((30+b.worth*.3)*(S.rush?2:1));h.clears++;if(S.kind!=='solo')h.score+=n;charge(h,.25);
   for(const [a,c] of [[-12,-12],[12,-12],[12,12],[-12,12]])sparks(x+a,1,z+c,16,h.color,1.7);
   if(!h.human){if(Math.random()<.5)talk(h,pick2(['All gone','Spotless','Next!','Nothing left here']),1.6);return}
-  tell(h,()=>{say(`${BLOCKS[b.type]} cleared!`,S.kind==='solo'?`${h.clears} of ${N*N} blocks`:`+${num(n)} points`,1.5);sfx.chime([523,659,784,1047,784,1047],'square',.07,.06);buzz(50)})}
+  tell(h,()=>{say(`${place.blocks?.[b.type]||BLOCKS[b.type]} cleared!`,S.kind==='solo'?`${h.clears} of ${N*N} blocks`:`+${num(n)} points`,1.5);sfx.chime([523,659,784,1047,784,1047],'square',.07,.06);buzz(50)})}

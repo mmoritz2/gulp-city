@@ -29,18 +29,19 @@ const turn=(k,x,z)=>k===0?[x,z]:k===1?[z,-x]:k===2?[-x,-z]:[-z,x];
    R houses, C shops, D offices and flats, T skyscraper, S stadium, L petrol station, P park, F fairground, Z zoo, A airfield, K launch pad, Y container yard, M megatower */
 const TYPES='RCDTSLPFZAKYM',RINGS=['RRRRRRRRRRRRRRRCCCCPPPYYLZAK','RRRRRCCCCCDDDDDPPLFF','DDDDDTTTTSPC','TTTM'];
 let blockAt=[0,0],inBlock=-1,layout=[];
-function buildCity(seed){
-  rnd=seeded(seed);objs=[];loops=[];walkers=[];pets=[];lampData.fill(255);
+function buildCity(seed,foot){ // `foot`: leave room for a football pitch in the middle
+  redress(sky.place||'city');rnd=seeded(seed);objs=[];loops=[];walkers=[];pets=[];fans=[];lampData.fill(255);
   const left=RINGS.map(s=>{const a=[...s];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a});layout=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-    const type=left[Math.min(r,c,N-1-r,N-1-c)].pop();layout.push(type);blockData[(r*N+c)*4]=TYPES.indexOf(type);blockAt=[c,r];inBlock=r*N+c;block(type,(c+.5)*PITCH-HALF,(r+.5)*PITCH-HALF)}
+    const type=left[Math.min(r,c,N-1-r,N-1-c)].pop();if(foot&&onPitch(c,r)){layout.push('G');blockData[(r*N+c)*4]=TYPES.indexOf('P');for(let i=0;i<8;i++)lampData[(r*N*8+c*8+i)*4]=0;continue}layout.push(type);blockData[(r*N+c)*4]=TYPES.indexOf(type);blockAt=[c,r];inBlock=r*N+c;block(type,(c+.5)*PITCH-HALF,(r+.5)*PITCH-HALF)}
   inBlock=-1;blockTex.needsUpdate=lampTex.needsUpdate=true;
-  for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=i*PITCH-HALF,z=j*PITCH-HALF;add('light',x+6.9,z+6.9);add('light',x-6.9,z-6.9)}
+  for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=i*PITCH-HALF,z=j*PITCH-HALF;for(const q of [6.9,-6.9])if(!foot||!clearOf(x+q,z+q))add('light',x+q,z+q)}
+  if(foot)stands();
   for(let i=0;i<215;i++){const k=rnd()*4|0,[x,z]=turn(k,span(-HALF-8,HALF+8),span(HALF+9,LIMIT)),q=pick(['palm','palm','shade','shade','castle','bin','person','bush','boat']);
     add(q,x,z,q==='shade'?k*Math.PI/2+span(-.3,.3):span(0,TAU),q==='person'?pick(CLOTH):q==='bush'?pick(GREENS):pick(BRIGHT))}
   // traffic: every road is a closed loop with a U-turn at each end
   for(let a=0;a<2;a++)for(let i=0;i<=N;i++){
-    const L={axis:a,c:i*PITCH-HALF,cars:[]},n=5+(rnd()*2|0);
+    const L={axis:a,c:i*PITCH-HALF,cars:[]},n=5+(rnd()*2|0);if(foot&&(a?Math.abs(L.c)<60:!L.c))continue;
     for(let j=0;j<n;j++){const k=i*2+a<N*2+1&&j===0&&(i+a)%3===1?'tanker':pick(['car','car','car','taxi','van','bus','car']);const o=add(k,0,0,0,k==='bus'?pick(BRIGHT):k==='van'?pick(BRIGHT):pick(PAINT));ride(o,L,(j+span(.1,.7))/n*LOOP,span(6,9))}
     L.cars.sort((p,q)=>p.s-q.s);loops.push(L)}
   total=objs.length;stock()}
@@ -154,7 +155,7 @@ function stroll(dt,holes){
     const side=Math.floor(w.s/(2*e))%4,u=w.s-side*2*e-e,dx=[1,0,-1,0][side],dz=[0,-1,0,1][side],scared=nd<6;
     if(scared){w.dir=(o.x-near.x)*dx+(o.z-near.z)*dz>0?1:-1;if(!w.yell&&near.me){w.yell=1;sfx.scream()}}else if(nd>14)w.yell=0;
     const v=scared?5.4:w.v;w.s=(w.s+w.dir*v*dt+len)%len;o.ph+=v*dt*(scared?3.1:3.6);o.amp=scared?1.2:.62;
-    const p=turn(side,u,e);o.x=w.cx+p[0];o.z=w.cz+p[1];o.y=o.d.h*o.s*o.sy/2+Math.abs(Math.sin(o.ph))*(scared?.1:.025);w.dx=dx*w.dir;w.dz=dz*w.dir;face(o,Math.atan2(-w.dz,w.dx));pose(o)}}
+    const p=turn(side,u,e);o.x=w.cx+p[0];o.z=w.cz+p[1];o.y=o.d.h*o.s*o.sy/2+(place.hop?Math.abs(Math.sin(o.ph*.32))*place.hop*(scared?2.2:1):Math.abs(Math.sin(o.ph))*(scared?.1:.025));w.dx=dx*w.dir;w.dz=dz*w.dir;face(o,Math.atan2(-w.dz,w.dx));pose(o)}}
 
 // take something out of traffic or off the pavement, keeping its momentum
 function unhook(o){const m=o.mv;if(!m)return;o.mv=null;

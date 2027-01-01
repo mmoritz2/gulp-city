@@ -76,7 +76,7 @@ function fuse(h){for(const s of SUPERS)if(!h.perks[s]&&PERKS[s].of.every(k=>h.pe
 const PICK_SECS=12; // online the match can't wait, so an upgrade nobody chooses is chosen for them
 // alone, the world holds still until you choose; online the cards sit at the side while you play on
 function offer(h){
-  const ks=deal(h,3);if(!ks.length){h.picked=PICKS.length;return}if(h.ai){grant(h,pick2(ks));return}
+  const ks=deal(h,3);if(!ks.length){h.picked=9;return}if(h.ai){grant(h,pick2(ks));return}
   const secs=net.on?S.count>1?S.count:PICK_SECS:0;h.offer={ks,t:S.t+secs};if(!net.on)S.pick=h.offer;tell(h,()=>cards(ks,h.picked===0,secs))}
 function cards(ks,first,secs){
   if(sink){sink.push(['cards',ks,first,r2(secs)]);return}S.cards={ks,at:performance.now()};$('ptitle').textContent=first?'Pick your first upgrade':'Pick another upgrade';
@@ -88,13 +88,14 @@ function grant(h,k){
   h.perks[k]=1;h.picked++;h.offer=null;if(h===seat)S.pick=null;h.safe=Math.max(h.safe,1);h.glow=2;const s=fuse(h);if(h.ai){if(h===seat)badges();return}if(s)sparks(h.x,1,h.z,50,'#ffd21f',1.8);
   tell(h,()=>{gained(k);if(s){gained(s);say(PERKS[s].name+'!',PERKS[s].tip,2.4);sfx.chime([523,659,784,1047,1319,1568],'square',.06,.07);return}sfx.chime([659,880,1319],'square',.06,.05);if(S.count<=0)say(PERKS[k].name,PERKS[k].tip,1.4)})}
 function gained(k){if(sink){sink.push(['gained',k]);return}me.perks[k]=1;noCards();badges()}
+const pickSizes=()=>S.pits.length&&!S.dare?FOOT.picks:PICKS;
 function stepOffers(){for(const h of holes)if(h.human){if(due(h))offer(h);else if(net.on&&h.offer&&S.t>h.offer.t)grant(h,h.offer.ks[0])}}
 function badges(){$('perks').innerHTML=me?Object.keys(me.perks).filter(k=>PERKS[k].of||!me.perks[superOf(k)]).map(k=>`<li ${PERKS[k].of?'class="super" ':''}title="${PERKS[k].name}: ${PERKS[k].tip}">${icon(k)}</li>`).join(''):''}
 // never interrupt someone mid-dodge
-function due(h){return!S.dare&&!h.offer&&h.picked<PICKS.length&&h.lv>=PICKS[h.picked]&&(S.count>0||h.alive&&h.stun<=0&&h.vor<=0&&!incoming(h)&&!(S.clock<8&&S.kind!=='solo'))}
+function due(h){return!S.dare&&!h.offer&&h.lv>=pickSizes()[h.picked]&&(S.count>0||h.alive&&h.stun<=0&&h.vor<=0&&!incoming(h)&&!(S.clock<8&&S.kind!=='solo'))}
 const RIVAL_PERKS=['wide','reach','rocket','long','thief','storm','life','quake'];
 // good rivals pick up more as they grow, at the same sizes as you
-function learnt(h,l){if(PICKS.indexOf(l)<1||S.dare||S.mode!=='play'||isKing(h)||Math.random()>h.iq*1.15)return;const a=RIVAL_PERKS.filter(k=>!h.perks[k]);if(a.length)h.perks[pick2(a)]=1;fuse(h)}
+function learnt(h,l){if(pickSizes().indexOf(l)<1||S.dare||S.mode!=='play'||isKing(h)||Math.random()>h.iq*1.15)return;const a=RIVAL_PERKS.filter(k=>!h.perks[k]);if(a.length)h.perks[pick2(a)]=1;fuse(h)}
 function arm(h){const a=RIVAL_PERKS.slice().sort(()=>Math.random()-.5);for(let n=TOUGH.perks(h.iq);n>0;n--)h.perks[a.pop()]=1;fuse(h)}
 
 /* ───────── Mayhem twists ───────── */
@@ -108,8 +109,8 @@ const TWISTS={
 let twistWas='';
 function twist(kind,t){setRules(kind,t);$('spit').children[2].innerHTML='<i></i>'.repeat(SPIT.room)}
 function setRules(kind,t){ // sets the rules for this match and undoes the last one's
-  GRAV=30;SPIT.room=5;SPIT.cool=.28;S.twist='';S.quakeT=10;if(kind!=='mayhem'&&!t)return;
-  t=t||pick2(Object.keys(TWISTS).filter(k=>k!==twistWas));S.twist=twistWas=t;if(t==='moon')GRAV=9;if(t==='food'){SPIT.room=12;SPIT.cool=.13}}
+  GRAV=place.gravity;SPIT.room=5;SPIT.cool=.28;S.twist='';S.quakeT=10;if(kind!=='mayhem'&&!t)return;
+  t=t||pick2(Object.keys(TWISTS).filter(k=>k!==twistWas));S.twist=twistWas=t;if(t==='moon')GRAV=place.hop?6:9;if(t==='food'){SPIT.room=12;SPIT.cool=.13}}
 function stepTwist(dt){
   if(S.twist==='turbo')for(const h of holes)h.boost=1;
   if(S.twist==='shaky'&&(S.quakeT-=dt)<0){S.quakeT=10;for(const h of holes)if(h.alive&&dist(h,closest(h))<48)shock(h.x,h.z,15+h.r*1.6,9,Math.max(2.6,h.r*FIT));everyone(()=>{sfx.crumble(1.2);shake(1.6);buzz(90)})}}

@@ -43,4 +43,5 @@ function unwrap(h,o){
 
 /* Which sky "Surprise me" gives you. The first time, you get the snow. */
 const inWinter=()=>{const m=new Date().getMonth();return m===11||m===0};
-function anySky(){if(!+store.get('snowed',0)){store.set('snowed',1);return'snow'}const all=Object.keys(SKIES);if(inWinter())all.push('snow');return pick2(all)}
+// a new place gets shown off the first time, then it is pot luck
+function anySky(){for(const [k,s] of [['toured','candy'],['landed','moon'],['snowed','snow']])if(!+store.get(k,0)){store.set(k,1);return s}const all=Object.keys(SKIES);if(inWinter())all.push('snow');return pick2(all)}

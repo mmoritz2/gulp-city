@@ -20,7 +20,10 @@ const DARES=[
   {name:'Special delivery',rule:'Catch the presents before they scatter.',unit:['present','presents'],secs:45,lv:3,sky:'snow',n:[40,75,120],v:m=>m.ate.gift||0,want:o=>o.k==='gift',each:again('sleigh',()=>sleigh(),.5)},
   {name:'Stampede',rule:'The zoo keeps getting out. Eat the animals.',unit:['animal','animals'],secs:50,lv:7,sky:'gold',n:[50,100,150],v:m=>tally(m,PETS),want:o=>PETS.includes(o.k),each:dt=>nextHerd(dt)},
   {name:'Spring clean',rule:'Clear whole blocks, benches and all.',unit:['block','blocks'],secs:45,lv:8,sky:'day',n:[4,9,15],v:m=>m.clears},
-  {name:'Skyline',rule:'Only skyscrapers count. Eat them all.',unit:['tower','towers'],secs:45,lv:14,sky:'night',n:[5,8,11],v:m=>tally(m,['tower','megatower']),want:o=>o.k==='tower'||o.k==='megatower'}];
+  {name:'Skyline',rule:'Only skyscrapers count. Eat them all.',unit:['tower','towers'],secs:45,lv:14,sky:'night',n:[5,8,11],v:m=>tally(m,['tower','megatower']),want:o=>o.k==='tower'||o.k==='megatower'},
+  {name:'Penalties',rule:'Get the ball past the keeper.',unit:['goal','goals'],secs:60,lv:4,sky:'day',n:[1,3,5],v:m=>m.scored,ball:1,balls:2,pit:11,foes:1,foeLv:3,rk:1},
+  {name:'Moon walk',rule:'Catch the astronauts as they bounce.',unit:['astronaut','astronauts'],secs:45,lv:4,sky:'moon',n:[25,45,75],v:m=>m.ate.person||0,want:o=>o.k==='person'},
+  {name:'Sugar rush',rule:'It is raining sweets. Get under them.',unit:['sweet','sweets'],secs:45,lv:4,sky:'candy',n:[100,180,240],v:m=>m.ate.sweet||0,want:o=>o.k==='sweet',each:again('fall',()=>{S.fall={k:'sweet',n:Math.round(40*crowd()),w:.13/crowd(),t:.2}},.4)}];
 // a fresh herd two seconds after the last one is eaten, or after eleven seconds, clearing away whatever is left of it
 function nextHerd(dt){const T=S.herd;if(T&&T.t<11){S.lull=2;return}if(T){for(const o of T.list)if(o.st===0&&o.mv)o.st=3;S.herd=null;S.lull=0}if((S.lull-=dt)<=0){S.lull=2;stampede()}}
 const LIZ=again('boss',()=>lizard(),.8);

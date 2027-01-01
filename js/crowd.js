@@ -50,6 +50,7 @@ function struggle(h){
 const sumOf=(m,ks)=>ks.reduce((n,k)=>n+(m.ate[k]||0),0);
 const AWARDS=[ // [title, least needed, how much, what it says]
   ['Party animal',25,h=>h.ate.sweet||0,n=>`ate ${n} sweets`],['Giant slayer',12,h=>S.king&&h.team===1?Math.round(h.dmg/Math.max(1,holes.reduce((s,q)=>s+q.dmg,0))*100):0,n=>`did ${n}% of the damage`],['Feeding frenzy',1,h=>h.frenzies,n=>`went into ${n===1?'a frenzy':n+' frenzies'}`],
+  ['Top scorer',1,h=>h.scored,n=>`scored ${n===1?'a goal':n+' goals'}`],['Safe hands',2,h=>h.saves,n=>`made ${n} saves`],['Playmaker',1,h=>h.assists,n=>`set up ${n===1?'a goal':n+' goals'}`],
   ['City planner',2,h=>h.clears,n=>`cleared ${n} whole blocks`],
   ['Hat thief',2,h=>h.snatched,n=>`stole ${n} hats`],['Escape artist',1,h=>h.broke,n=>`broke out of ${n===1?'a belly':n+' bellies'}`],['Punchbag',4,h=>h.struckN,n=>`was hit ${n} times`],
   ['Free lunch',2,h=>h.eatenN,n=>`was swallowed ${n} times`],['Hole eater',2,h=>h.holes,n=>`swallowed ${n} holes`],['Sharpshooter',4,h=>h.hits,n=>`landed ${n} hits`],['Goalkeeper',2,h=>h.swats,n=>`knocked back ${n} shots`],

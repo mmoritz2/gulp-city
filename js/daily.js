@@ -7,7 +7,7 @@ let dayWas=null;
 function today(){
   const d=dayKey();if(dayWas?.d===d)return dayWas;const r=seeded(+d.replaceAll('-','')*7919|0);for(let i=0;i<5;i++)r();const one=a=>a.splice(r()*a.length|0,1)[0];
   const tw=one(Object.keys(TWISTS)),sup=one(['works','hoover','dozer','eye']),big=['stampede','hoop','launch','train','lizard','tornado'],small=['ducks','meteors','truck','ufo'];
-  return dayWas={d,daily:1,name:'Daily city',tw,sup,rule:`${TWISTS[tw][0]}, and you have ${PERKS[sup].name}.`,unit:['point','points'],secs:DAILY.secs,lv:tw==='giants'?7:4,sky:one(Object.keys(SKIES)),seed:r()*1e9|0,n:DAILY.stars.map(k=>Math.round(k*DAILY.strong[sup]*DAILY.rule[tw]/5e3)*5e3),v:m=>m.score,perks:[...PERKS[sup].of,sup],plan:[[80,one(small)],[64,one(big)],[46,one(small)],[32,one(big)],[16,'pinata']]}}
+  return dayWas={d,daily:1,name:'Daily city',tw,sup,rule:`${TWISTS[tw][0]}, and you have ${PERKS[sup].name}.`,unit:['point','points'],secs:DAILY.secs,lv:tw==='giants'?7:4,sky:one(Object.keys(SKIES).filter(k=>d>='2027-01-01'||!SKIES[k].place)),seed:r()*1e9|0,n:DAILY.stars.map(k=>Math.round(k*DAILY.strong[sup]*DAILY.rule[tw]/5e3)*5e3),v:m=>m.score,perks:[...PERKS[sup].of,sup],plan:[[80,one(small)],[64,one(big)],[46,one(small)],[32,one(big)],[16,'pinata']]}}
 const dayLog=()=>{let l;try{l=JSON.parse(store.get('daily','{}'))}catch{}l=l&&typeof l==='object'?l:{};return{d:String(l.d||''),best:fin(l.best),stars:clamp(fin(l.stars)|0,0,3),run:Math.max(0,fin(l.run)|0)}};
 const dayBefore=d=>{const [y,m,n]=d.split('-').map(Number);return dayKey(new Date(y,m-1,n-1))};
 const dayNow=(d=dayKey())=>{const l=dayLog();return l.d===d?l:{d,best:0,stars:0,run:l.d===dayBefore(d)?l.run:0,fresh:1}};

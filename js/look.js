@@ -17,19 +17,25 @@ const SKIES={
   gold:{name:'Golden hour',top:'#38589a',hor:'#ffc083',gnd:'#8a7466',sun:'#ffb06a',si:4.3,dir:[-.95,.62,.5],env:.72,fill:.3,fog:'#f0c49c',fd:.0014,night:.22,wet:0,cloud:.6,exp:1.02},
   rain:{name:'Heavy rain',top:'#6d7a88',hor:'#a9b4bd',gnd:'#6b6d70',sun:'#dbe5f0',si:.9,dir:[-.4,1,.3],env:1,fill:.5,fog:'#9aa6b0',fd:.0032,night:.4,wet:1,cloud:1,exp:1.02},
   snow:{name:'Snow day',top:'#5c6f96',hor:'#d8cfdc',gnd:'#b9bccb',sun:'#ffd2ab',si:2.1,dir:[-.8,.8,.5],env:.8,fill:.4,fog:'#c5c4d6',fd:.0024,night:.42,wet:0,snow:1,cloud:.9,exp:.94},
-  night:{name:'Midnight',top:'#060a1c',hor:'#28355e',gnd:'#15161f',sun:'#9ab4ff',si:.75,dir:[-.45,1,.5],env:.8,fill:.32,fog:'#141b34',fd:.0016,night:1,wet:.35,cloud:.35,exp:1.25}};
+  night:{name:'Midnight',top:'#060a1c',hor:'#28355e',gnd:'#15161f',sun:'#9ab4ff',si:.75,dir:[-.45,1,.5],env:.8,fill:.32,fog:'#141b34',fd:.0016,night:1,wet:.35,cloud:.35,exp:1.25},
+  moon:{name:'Moon base',place:'moon',top:'#010208',hor:'#080a12',gnd:'#4c4c52',sun:'#fff7ec',si:4.1,dir:[-.8,.78,.46],env:1.1,fill:.62,fog:'#1b1c23',fd:.0016,night:.46,wet:0,cloud:0,exp:1.1},
+  candy:{name:'Candy land',place:'candy',top:'#66bdf5',hor:'#ffd3e8',gnd:'#f2bcd0',sun:'#fff1de',si:3.3,dir:[-.6,1,.45],env:.8,fill:.42,fog:'#ffd6e8',fd:.0012,night:0,wet:0,cloud:.7,exp:.96}};
+const PLACE_NO={moon:1,candy:2},placeOf=k=>SKIES[k].place||'city';   // a sky belongs to a place; most belong to the city
 const NOISE=`
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){p=fract(p*vec2(.1031,.1130)+.071);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*37.7);}
 float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.52+vn(p*2.03+17.1)*.3+vn(p*4.11+3.7)*.18;}`;
-const domeU={top:{value:new Color()},hor:{value:new Color()},gnd:{value:new Color()},sc:{value:new Color()},sd:{value:new Vector3()},n:{value:0},cl:{value:0},disc:{value:1}};
+const domeU={top:{value:new Color()},hor:{value:new Color()},gnd:{value:new Color()},sc:{value:new Color()},sd:{value:new Vector3()},n:{value:0},cl:{value:0},disc:{value:1},pl:{value:0}};
 const domeMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,uniforms:domeU,
   vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 v;uniform vec3 top,hor,gnd,sc,sd;uniform float n,cl,disc;${NOISE}
+  fragmentShader:`varying vec3 v;uniform vec3 top,hor,gnd,sc,sd;uniform float n,cl,disc,pl;${NOISE}
   void main(){vec3 d=normalize(v);float h=d.y;vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.55));
     if(h>.01){vec2 q=d.xz/(h+.12);float f=smoothstep(1.-cl*.75,1.25-cl*.4,fb(q*1.4+3.)+.25*vn(q*6.));c=mix(c,mix(hor,sc,.55)*(1.05-.35*n),f*smoothstep(.01,.2,h)*(1.-.6*n));
-      if(n>.6)c+=step(.9965,h2(floor(d.xz/(h+.4)*190.)))*vec3(.8,.9,1.)*(1.-f);}
+      if(n>.6||pl==1.)c+=step(.9965,h2(floor(d.xz/(h+.4)*190.)))*vec3(.8,.9,1.)*(1.-f);}
+    if(pl==1.){vec3 e=normalize(vec3(-.24,.19,-.95)),u=normalize(cross(vec3(0.,1.,0.),e)),w=cross(e,u);vec2 q=vec2(dot(d,u),dot(d,w))/.12;float r=dot(q,q);if(dot(d,e)>0.&&r<1.3){ // the Earth
+      vec3 nn=vec3(q,sqrt(max(0.,1.-r)));float land=smoothstep(.5,.56,fb(q*2.1+nn.z+4.)),cloud=smoothstep(.5,.7,fb(q*vec2(2.2,4.6)+9.+nn.z));vec3 k=mix(mix(vec3(.03,.13,.42),vec3(.10,.26,.09),land),vec3(.85,.9,.95),cloud*.85);
+      float lit=smoothstep(-.15,.6,dot(nn,normalize(vec3(-.7,.45,.5))));c=mix(c,k*(.03+1.15*lit),smoothstep(1.,.97,r))+vec3(.12,.3,.7)*smoothstep(1.3,1.,r)*smoothstep(.72,1.,r)*lit*.7;}}
     c=mix(c,gnd,smoothstep(.01,-.12,h));float s=max(dot(d,sd),0.);
     c+=sc*(pow(s,6.)*.18+pow(s,60.)*.35)*(1.-cl*.5)+sc*smoothstep(.9992,.9996,s)*disc*(n>.6?5.:18.);
     gl_FragColor=vec4(c,1.);}`});
@@ -38,7 +44,7 @@ const pmrem=new THREE.PMREMGenerator(renderer),envs={},SUN=new Vector3();
 let sky=SKIES.gold;
 function setSky(k){
   sky=SKIES[k];SUN.set(...sky.dir).normalize();
-  domeU.top.value.set(sky.top);domeU.hor.value.set(sky.hor);domeU.gnd.value.set(sky.gnd);domeU.sc.value.set(sky.sun);domeU.sd.value.copy(SUN);domeU.n.value=sky.night;domeU.cl.value=sky.cloud;
+  domeU.top.value.set(sky.top);domeU.hor.value.set(sky.hor);domeU.gnd.value.set(sky.gnd);domeU.sc.value.set(sky.sun);domeU.sd.value.copy(SUN);domeU.n.value=sky.night;domeU.cl.value=sky.cloud;domeU.pl.value=U.uPl.value=PLACE_NO[sky.place]||0;
   if(!envs[k]){const s=new THREE.Scene(),m=new THREE.Mesh(dome.geometry,domeMat);m.scale.setScalar(50);m.frustumCulled=false;domeU.disc.value=.12;s.add(m);envs[k]=pmrem.fromScene(s,0,1,100).texture;domeU.disc.value=1}
   scene.environment=envs[k];sun.color.set(sky.sun);sun.intensity=sky.si;fill.intensity=sky.fill;
   scene.fog=new THREE.FogExp2(sky.fog,sky.fd);
@@ -51,7 +57,7 @@ const lampData=new Uint8Array(N*8*N*4).fill(255),lampTex=new THREE.DataTexture(l
 const blockData=new Uint8Array(N*N*4),blockTex=new THREE.DataTexture(blockData,N,N);
 for(const t of [lampTex,blockTex])t.minFilter=t.magFilter=THREE.NearestFilter;
 const holeU=Array.from({length:HOLES},()=>new Vector3()); // only the holes in view, nearest first; uHN says how many
-const U={uH:{value:holeU},uHN:{value:0},uT:{value:0},uB:{value:blockTex},uLamp:{value:lampTex},uNight:{value:0},uWet:{value:0},uSnow:{value:0},uSig:{value:new Vector2()},
+const U={uH:{value:holeU},uHN:{value:0},uT:{value:0},uB:{value:blockTex},uLamp:{value:lampTex},uNight:{value:0},uWet:{value:0},uSnow:{value:0},uPl:{value:0},uPitch:{value:new Vector2()},uSig:{value:new Vector2()},
   uP:{value:new Vector3()},uR:{value:1},uKg:{value:new THREE.Vector4()},uSun:{value:new Vector3()},uSunC:{value:new Color()},uAmb:{value:new Color()}};
 const lit=[]; // materials that reflect the sky
 const LAMPS=`
@@ -73,12 +79,76 @@ groundMat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=(modelMatrix*vec4(position,1.)).xz;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec2 vG;uniform vec3 uH[${HOLES}];uniform int uHN;uniform sampler2D uB;
+varying vec2 vG;uniform vec3 uH[${HOLES}];uniform int uHN;uniform sampler2D uB;uniform float uPl;uniform vec2 uPitch;
 ${NOISE}${LAMPS}
-vec3 gC;float gR,gH,gK;
+vec3 gC,gE=vec3(0.);float gR,gH,gK;
 float ink(float d){return clamp(.5-d/max(fwidth(d),1e-4),0.,1.);}
 float rbox(vec2 p,float b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-void ground(vec2 p){
+float stick(vec2 q,float l,float r){q.x=max(abs(q.x)-l,0.);return length(q)-r;}
+// hundreds and thousands: colour in xyz, how solid in w
+vec4 sprinkle(vec2 p,float k,float many){vec2 g=p*k,i=floor(g),f=g-i-.5;float r=h2(i),t=r*6.283;vec2 q=f-(vec2(h2(i+3.1),h2(i+7.7))-.5)*.5;q=vec2(q.x*cos(t)+q.y*sin(t),q.y*cos(t)-q.x*sin(t));return vec4(.58+.42*cos(6.283*(h2(i+11.)+vec3(0.,.33,.67))),ink(stick(q,.17,.07))*step(1.-many,h2(i+19.)));}
+// one crater per cell, kept clear of the cell's edges: x = height, y = how much paler the ejecta makes the ground
+vec2 crater(vec2 p,float sc,float seed){vec2 q=p/sc+seed,i=floor(q);float r=.13+.25*h2(i+9.2);vec2 o=.5+(vec2(h2(i+1.7),h2(i+5.1))-.5)*(1.-2.5*r);float d=length(q-i-o)/r,on=step(h2(i+3.3),.72);
+  return vec2((min(d*d-1.,0.)*.17+exp(-pow((d-1.04)*5.,2.))*.075)*sc*r,exp(-pow((d-1.1)*3.,2.))*.5-.3*step(d,.92)*(1.-d))*on;}
+void moonG(vec2 p){
+  float fw=max(fwidth(p.x),fwidth(p.y)),fine=smoothstep(.12,.02,fw),mid=smoothstep(.9,.15,fw),big=fb(p*.045),med=fb(p*.55),dot1=h2(floor(p*24.));
+  vec2 c1=crater(p,46.,3.7),c2=crater(p+9.,17.,8.1),c3=crater(p,6.5,1.3);
+  vec3 dust=vec3(.56,.555,.57)*(.66+.42*big+.16*med)+(dot1-.5)*.05*fine;float e=rbox(p,${HALF+6}.,9.),wild=smoothstep(-1.,3.,e);
+  gC=dust*(1.+(c1.y+c2.y*.8)*.6*wild+c3.y*.35);gR=.97;gH=(c1.x+c2.x)*wild+c3.x*.6*mid+med*.12*mid;gK=0.;
+  if(e<1.){
+    vec2 g=p+${HALF}.,id=floor(g/40.),l=mod(g,40.)-20.,a=abs(l),r=a.x>a.y?vec2(20.-a.x,a.y):vec2(20.-a.y,a.x);float along=a.x>a.y?l.y:l.x,cross_=step(14.,min(a.x,a.y)),b=rbox(l,14.,2.5),rr=.96;
+    // packed dust, with the tread of a thousand wheels in it
+    float rut=exp(-pow((r.x-1.25)*2.6,2.))+exp(-pow((r.x-2.85)*2.6,2.)),tread=step(.45,fract(along*2.2+abs(fract(r.x*1.6)-.5)))*mid;vec3 k=dust*.70*(1.-.2*rut*(1.-cross_)*(.5+.5*tread));float hh=c3.x*.25*mid-rut*.05*(1.-cross_)*mid+med*.06*mid;
+    float strip=ink(max(r.x-.09,abs(mod(along+20.,5.)-2.5)-1.1)+max(0.,r.y-9.2)*9.)*step(-.3,b);k=mix(k,vec3(.45,.85,.95),strip);vec3 em=vec3(.10,.55,.75)*strip*.8;
+    // decking: bolted panels, with a hazard stripe round the edge
+    vec2 q=p/2.5,ti=floor(q),tf=abs(fract(q)-.5);float seam=smoothstep(.5-.018-fw*.4,.5-.004,max(tf.x,tf.y))*mid,bolt=ink(length(tf-.42)-.022)*mid,on=ink(b);
+    vec3 deck=vec3(.60,.615,.64)*(.84+.15*h2(ti)+.12*med)*(1.-.5*seam)*(1.-.35*bolt);k=mix(k,deck,on);rr=mix(rr,.5,on);hh=mix(hh,.1-seam*.03,on);
+    float kerb=ink(abs(b+.35)-.3);k=mix(k,mix(vec3(.10),vec3(.93,.68,.10),step(.5,fract((p.x+p.y)*.7))),kerb);em*=1.-on;
+    float ib=b+3.;if(ib<.5&&id.x>-.5&&id.y>-.5&&id.x<${N-.5}&&id.y<${N-.5}){
+      int t=int(texture2D(uB,(id+.5)/${N}.).r*255.+.5);float d=length(l),in_=ink(ib);vec3 f=deck;float fr=.5,fh=.1-seam*.03;
+      if(t==0||t==6||t==8){f=dust*(1.+c3.y*.35);fr=.97;fh=c3.x*.7*mid+med*.1*mid;float foot=ink(stick(fract(p*vec2(.9,1.4))-.5,.12,.09))*step(.72,h2(floor(p*vec2(.9,1.4))))*mid;f*=1.-.3*foot;fh-=foot*.03;} // left as they found it, but for the footprints
+      else if(t==5){float w=abs(abs(l.y)-6.);f=mix(f*.8,vec3(.93,.68,.10),.9*ink(max(1.5-abs(mod(l.x+1.5,3.)-1.5)-.07,w-2.6)));}
+      else if(t==7){f=mix(vec3(.16,.22,.46),vec3(.82,.84,.9),step(.5,fract(atan(l.y,l.x)*2.546)))*(.88+.2*med);}
+      else if(t==9||t==10){float ring_=t==9?length(l-vec2(6.6,-6.6))-4.1:d-5.2;f*=.72;f=mix(f,mix(vec3(.08),vec3(.93,.68,.10),step(.5,fract(atan(l.y,l.x)*3.82))),ink(abs(ring_)-.45));float gl=ink(abs(ring_+1.)-.1);f=mix(f,vec3(.5,.9,1.),gl);em+=vec3(.1,.55,.75)*gl*in_;}
+      else f*=.9+.2*step(.5,fract((ti.x+ti.y)*.5));
+      k=mix(k,f,in_);rr=mix(rr,fr,in_);hh=mix(hh,fh,in_);}
+    float in2=ink(e);gC=mix(gC,k,in2);gR=mix(gR,rr,in2);gH=mix(gH,hh,in2);gE=em*in2;}}
+void candyG(vec2 p){
+  float fw=max(fwidth(p.x),fwidth(p.y)),fine=smoothstep(.12,.02,fw),mid=smoothstep(.9,.15,fw),big=fb(p*.06),med=fb(p*.6),dot1=h2(floor(p*24.));
+  // strawberry milk, and a beach of brown sugar
+  float s=rbox(p,${SHORE}.,30.)+sin(p.x*.11+uT*.5)*.9+sin(p.y*.13-uT*.4)*.9,wv=fb(p*.22+vec2(uT*.2,uT*.12))+.5*fb(p*.7-vec2(uT*.26,-uT*.2)),beach=ink(s);
+  gC=mix(vec3(1.,.80,.86),vec3(.95,.52,.66),smoothstep(-1.,40.,s+wv*4.));gR=.16;gH=wv*.8*smoothstep(1.6,.2,fw);gK=0.;float foam=ink(abs(s-1.4-sin(uT*.9)*.7+med*1.6-.8)-.35-med*.5);gC=mix(gC,vec3(1.,.97,.98),foam*.95);
+  vec3 sugar=vec3(.95,.84,.66)*(.88+.18*med)+(dot1-.5)*.10*fine+step(.985,dot1)*.22*fine;gC=mix(gC,mix(sugar*.8,sugar,smoothstep(-1.,-5.,s)),beach);gR=mix(gR,.8,beach);gH=mix(gH,med*.35*mid,beach);
+  float e=rbox(p,${HALF+6}.,9.);
+  if(e<1.){
+    vec2 g=p+${HALF}.,id=floor(g/40.),l=mod(g,40.)-20.,a=abs(l),r=a.x>a.y?vec2(20.-a.x,a.y):vec2(20.-a.y,a.x);float along=a.x>a.y?l.y:l.x,cross_=step(14.,min(a.x,a.y)),b=rbox(l,14.,2.5);
+    // a road of chocolate squares with piped icing down the middle
+    vec2 sq=abs(fract(p/2.)-.5);float gap=smoothstep(.43,.49,max(sq.x,sq.y))*mid;vec3 k=vec3(.45,.27,.175)*(.82+.26*big+.10*h2(floor(p/2.)))*(1.-.22*gap);float rr=.40+.2*med,hh=-gap*.025+med*.02*mid;
+    float pipe=ink(max(abs(r.x+.05*sin(along*5.))-.17,abs(mod(along+20.,4.)-2.)-1.05)+max(0.,r.y-9.2)*9.)*step(-.3,b);k=mix(k,vec3(1.,.96,.92),pipe);hh+=pipe*.06;
+    float zeb=ink(max(abs(mod(r.x,1.5)-.75)-.36,max(abs(r.y-12.4)-.95,r.x-5.7)));k=mix(k,vec3(1.,.80,.88),zeb);
+    // biscuit pavement, with a candy-striped kerb
+    vec2 bi=p/2.,bf=abs(fract(bi)-.5);float seam=smoothstep(.46,.5,max(bf.x,bf.y))*mid,dimple=ink(length(abs(fract(bi*2.)-.5))-.07)*mid,on=ink(b);
+    vec3 bis=vec3(.90,.70,.45)*(.86+.13*h2(floor(bi))+.16*med)*(1.-.3*seam)*(1.-.28*dimple);k=mix(k,bis,on);rr=mix(rr,.8,on);hh=mix(hh,.1-seam*.04-dimple*.02,on);
+    float kerb=ink(abs(b+.22)-.22);k=mix(k,mix(vec3(.93,.20,.34),vec3(1.,.97,.95),step(.5,fract((p.x+p.y)*.55))),kerb);rr=mix(rr,.25,kerb);
+    float ib=b+3.;if(ib<.5&&id.x>-.5&&id.y>-.5&&id.x<${N-.5}&&id.y<${N-.5}){
+      int t=int(texture2D(uB,(id+.5)/${N}.).r*255.+.5);float in_=ink(ib),fr=.42,fh=fb(p*1.6)*.14*mid;vec3 f;
+      if(t==0||t==6||t==8||t==13){f=vec3(.62,.90,.72)*(.88+.18*fb(p*1.1));} // mint icing
+      else if(t==1||t==4){f=mix(vec3(1.,.72,.82),vec3(1.,.95,.93),mod(floor(p.x*.5)+floor(p.y*.5),2.))*(.92+.1*med);fr=.3;fh=0.;}
+      else if(t==5){f=vec3(.42,.26,.18)*(.9+.2*big);f=mix(f,vec3(1.,.96,.92),.95*ink(max(1.5-abs(mod(l.x+1.5,3.)-1.5)-.09,abs(abs(l.y)-6.)-2.6)));fh=0.;}
+      else if(t==7){f=mix(vec3(1.,.55,.70),vec3(1.,.93,.78),step(.5,fract(atan(l.y,l.x)*2.546)))*(.92+.12*med);}
+      else if(t==9||t==10||t==11){float d=length(t==9?l-vec2(6.6,-6.6):l);f=vec3(.60,.84,.97)*(.90+.14*fb(p*.9));f=mix(f,mix(vec3(.93,.20,.34),vec3(1.,.97,.95),step(.5,fract(atan(l.y,l.x)*3.82))),ink(abs(d-4.9)-.5)*(t==11?0.:1.));}
+      else{vec2 w=abs(fract(p*.9)-.5);float gr=smoothstep(.34,.46,max(w.x,w.y))*mid;f=vec3(.93,.72,.42)*(.92+.12*med)*mix(.74,1.06,gr);fr=.7;fh=gr*.07;} // waffle
+      vec4 sp=sprinkle(p,2.1,t==5||t==1||t==4?.10:.34);f=mix(f,sp.xyz,sp.w*mid);fh+=sp.w*.03;
+      k=mix(k,f,in_);rr=mix(rr,fr,in_);hh=mix(hh,fh,in_);}
+    float in2=ink(e);gC=mix(gC,k,in2);gR=mix(gR,rr,in2);gH=mix(gH,hh,in2);}}
+// the football pitch, laid over whatever was there
+void pitchG(vec2 p){
+  vec2 q=abs(p);float d=max(q.x-uPitch.x,q.y-uPitch.y);if(d>1.5)return;float on=ink(d-.8),big=fb(p*.07),fw=max(fwidth(p.x),fwidth(p.y)),mid=smoothstep(.9,.15,fw),fine=smoothstep(.12,.02,fw),st=step(.5,fract(p.x/16.));
+  vec3 c=uPl>1.5?mix(vec3(.60,.90,.70),vec3(.70,.95,.78),st):uPl>.5?mix(vec3(.20,.27,.42),vec3(.25,.33,.50),st):mix(vec3(.26,.46,.15),vec3(.33,.55,.20),st);c*=.88+.24*fb(p*1.1);if(uPl<.5)c+=(h2(floor(p*28.))-.5)*.07*fine;if(uPl>1.5){vec4 sp=sprinkle(p,1.4,.25);c=mix(c,sp.xyz,sp.w*mid);}
+  float gx=uPitch.x-11.5,line=ink(abs(p.x)-.16);line=max(line,ink(abs(length(p)-9.)-.16));line=max(line,ink(length(p)-.5));line=max(line,ink(abs(d+1.2)-.16));line=max(line,ink(abs(length(vec2(q.x-gx,q.y))-15.)-.16));
+  vec3 side=p.x<0.?vec3(.95,.20,.14):vec3(.13,.52,.98);c=mix(c,side,.34*ink(length(vec2(q.x-gx,q.y))-15.)*(1.-.35*big));c=mix(c,vec3(.95,.96,.94),line*.92);gE=mix(gE,uPl>.5&&uPl<1.5?vec3(.2,.5,.7)*line*.6:vec3(0.),on)+c*c*uNight*.34*on;
+  gC=mix(gC,c,on);gR=mix(gR,uPl>.5?.5:.95,on);gH=mix(gH,uPl<.5?fb(p*5.)*.08*mid:0.,on);gK=0.;}
+void ground(vec2 p){if(uPl>1.5){candyG(p);return;}if(uPl>.5){moonG(p);return;}
   float fw=max(fwidth(p.x),fwidth(p.y)),fine=smoothstep(.12,.02,fw),mid=smoothstep(.9,.15,fw);
   float big=fb(p*.07),med=fb(p*.6),dot1=h2(floor(p*24.));
   // sea and sand
@@ -146,21 +216,22 @@ void ground(vec2 p){
       k=mix(k,snow_*mix(.86,1.,on),co);rr=mix(rr,.72,co);hh=mix(hh,hh*.25+med*.09*mid+on*.06,co);}
     float in2=ink(e);gC=mix(gC,k,in2);gR=mix(gR,rr,in2);gH=mix(gH,hh,in2);gK=mix(gK,0.,in2);
   }
-  // broken edges and cracks spreading from each hole
+}
+void cracks(vec2 p){ // broken edges and cracks spreading from each hole
   for(int i=0;i<uHN;i++){vec2 q=p-uH[i].xy;float d=length(q)-uH[i].z,R=uH[i].z;if(R<.05||d>R*.5+1.)continue;
     float w=1.-clamp(d/(R*.42+.7),0.,1.),rg=abs(vn(p*(1.5+1.2/R)+vn(p*3.)*.6)-.5)*2.,rg2=abs(vn(p*(3.8+2./R)+5.)-.5)*2.;
     gC*=1.-.75*w*w*max(smoothstep(.09,.02,rg),smoothstep(.07,.01,rg2)*.7);gC*=1.-.3*w*w;}
 }`).replace('#include <color_fragment>',`
   for(int i=0;i<uHN;i++){vec2 q=vG-uH[i].xy;float R=uH[i].z;if(R>.02){float an=atan(q.y,q.x);if(length(q)<R*(1.-.055*vn(vec2(an*5.+uH[i].x*.35,uH[i].y*.35+7.))-.03*vn(vec2(an*17.,uH[i].x+uH[i].y))))discard;}}
-  ground(vG);diffuseColor.rgb=pow(max(gC,0.),vec3(2.2));`)
+  ground(vG);if(uPitch.x>0.)pitchG(vG);cracks(vG);diffuseColor.rgb=pow(max(gC,0.),vec3(2.2));`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;')
   .replace('#include <normal_fragment_maps>','normal=bumpy(-vViewPosition,normal,gH,1.);')
-  .replace('#include <emissivemap_fragment>','if(uNight>.05)totalEmissiveRadiance+=diffuseColor.rgb*WARM*lamps(vG)*uNight*2.6;');
+  .replace('#include <emissivemap_fragment>','if(uNight>.05)totalEmissiveRadiance+=diffuseColor.rgb*WARM*lamps(vG)*uNight*2.6;totalEmissiveRadiance+=gE;');
 };
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800).rotateX(-Math.PI/2),groundMat);ground.receiveShadow=true;scene.add(ground);
 
 /* ───────── Everything standing on it. One shader knows every surface; `aux` says which. ───────── */
-const MT={plain:0,paint:1,glass:2,lamp:3,leaf:4,brick:5,tile:6,metal:7,plaster:8,red:9,amber:10,green:11,tail:12,water:13,wood:14,flats:15,office:16,tower:17,crowd:18,screen:19};
+const MT={plain:0,paint:1,glass:2,lamp:3,leaf:4,brick:5,tile:6,metal:7,plaster:8,red:9,amber:10,green:11,tail:12,water:13,wood:14,flats:15,office:16,tower:17,crowd:18,screen:19,cane:20,sprinkle:21,wafer:22,panel:23,football:24};
 const OBJ_V=`attribute float tint;attribute vec4 aux;attribute vec3 inst;varying vec3 vW,vL,vNL,vE,vI;varying vec4 vA;uniform float uTv;
 vec3 pal(vec3 a,vec3 b,vec3 c,float t){return t<.5?mix(a,b,t*2.):mix(b,c,t*2.-1.);}`;
 const objShader=on=>s=>{
@@ -190,6 +261,7 @@ ${NOISE}${LAMPS}
 float gR,gM,gH;vec3 gEm;
 // scattered leaves: x = how high this bit of leaf sits, y = which leaf
 vec2 leaf(vec2 p){vec2 i=floor(p),f=p-i,o=vec2(0.);for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 g=vec2(x,y),s=i+g;float r=h2(s),t=r*6.283;vec2 q=f-g-vec2(r,h2(s+7.3))*.8-.1;q=vec2(q.x*cos(t)+q.y*sin(t),(q.y*cos(t)-q.x*sin(t))*1.7);float d=1.-dot(q,q)*1.5;if(d>o.x)o=vec2(d,h2(s+3.1));}return o;}
+vec3 ico(int i){float f=float(i),a=mod(f,2.)<.5?-.5257:.5257,b=mod(floor(f*.5),2.)<.5?-.8507:.8507;return i<4?vec3(0.,a,b):i<8?vec3(a,b,0.):vec3(b,0.,a);} // the twelve corners a football is built round
 float edge(vec2 f,vec2 a,vec2 b,vec2 w){vec2 q=smoothstep(a-w,a+w,f)*smoothstep(b+w,b-w,f);return q.x*q.y;}
 // a make-believe room behind each window
 vec3 room(vec2 f,vec3 d,float id,float lit_){
@@ -218,7 +290,14 @@ void surface(inout vec3 c){
   else if(m==14){c*=.7+.5*vn(vec2(uv.x*1.5,uv.y*26.))*smoothstep(.12,.03,fw)+.2*vn(uv*3.);gR=.7;}
   else if(m==18){vec2 q=floor(vec2(atan(vL.z,vL.x)*62.,vL.y*4.5));float r=h2(q);c=r>.34?mix(vec3(.75,.1,.08),vec3(.8,.78,.7),h2(q+4.))*(.5+.7*h2(q+9.)):c*.5;gH=r*.05;}
   else if(m==19){gR=.25;gEm=c*(.25+uNight*1.7);}
-  if(uSnow>.5&&n.y>.2&&m!=2&&m!=3&&m!=13&&m!=19){ // settles on whatever was facing up, and stays there when it falls over
+  else if(m==20){float s=fract(vL.y*vA.w+atan(vL.z,vL.x)*.15915),w=fwidth(vL.y)*vA.w+.02;c=mix(c,vec3(.93,.90,.88),smoothstep(.5-w,.5+w,s)*smoothstep(1.,1.-w,s));gR=.14;} // twisted like a candy cane, w turns a metre
+  else if(m==21){vec2 g=uv*vA.w,i=floor(g),f=g-i-.5;float r=h2(i+floor(vI.x*31.)),t=r*6.283;vec2 q=f-(vec2(h2(i+3.1),h2(i+7.7))-.5)*.46;q=vec2(abs(q.x*cos(t)+q.y*sin(t)),q.y*cos(t)-q.x*sin(t));q.x=max(q.x-.17,0.);
+    float on=smoothstep(.10,.06,length(q))*step(.3,h2(i+19.))*smoothstep(.5,.1,fw*vA.w);vec3 k=.55+.45*cos(6.283*(h2(i+11.)+vec3(0.,.33,.67)));c*=.94+.1*vn(uv*2.);c=mix(c,k*k,on);gR=.24;gH=on*.04;} // icing with hundreds and thousands
+  else if(m==22){vec2 b=abs(fract(uv*vA.w)-.5);float g=smoothstep(.36,.46,max(b.x,b.y))*smoothstep(.4,.1,fw*vA.w);c*=(.86+.24*vn(uv*2.7+vI.x*9.))*(1.-.34*g);gR=.72;gH=-g*.05;} // wafer
+  else if(m==23){vec2 b=uv*vA.w,i=floor(b),f=abs(b-i-.5);float g=smoothstep(.485-fw*vA.w*.4,.497,max(f.x,f.y))*smoothstep(.5,.1,fw*vA.w);c*=(.88+.16*h2(i+floor(vI.x*17.)))*(1.-.45*g);gM=.3;gR=.42+.12*h2(i+4.);gH=-g*.02;} // hull plates
+  else if(m==24){vec3 q=normalize(vL-vec3(0.,4.2,0.)),a=vec3(-2.),v1=vec3(0.),v2=vec3(0.),v3=vec3(0.);for(int i=0;i<12;i++){vec3 w=ico(i);float e=dot(q,w);if(e>a.x){a=vec3(e,a.x,a.y);v3=v2;v2=v1;v1=w;}else if(e>a.y){a=vec3(a.x,e,a.y);v3=v2;v2=w;}else if(e>a.z){a.z=e;v3=w;}}
+    vec3 md=v2+v3;md=normalize(md-v1*dot(md,v1));float e=dot(q/a.x,md),w=length(fwidth(q))*.6+.002,five=smoothstep(.2957+w,.2957-w,e),seam=min(abs(e-.2957),e>.2957?abs(dot(q,normalize(cross(v1,v2)))):1.),sm=smoothstep(.016+w,.004,seam);c=mix(c*(.93+.09*vn(q.xy*30.+q.z*17.)),vec3(.022,.024,.03),five);c*=1.-.62*sm;gR=.36+.2*sm;gH=-sm*.05;} // stitched panels
+  if(uSnow>.5&&m!=24&&n.y>.2&&m!=2&&m!=3&&m!=13&&m!=19){ // settles on whatever was facing up, and stays there when it falls over
     float pat=vn(vL.xz*1.7+vI.x*40.)*.6+vn(vL.xz*5.+vI.x*9.)*.25,on_=m==1||m==7||m==12?smoothstep(.5,.58,pat)*.8:m==4?smoothstep(.35,.7,n.y*.5+pat*.6):m==0?.35*smoothstep(.75,.95,n.y):1.;
     float sn=smoothstep(.5,.72,n.y+(pat-.4)*.3)*on_;c=mix(c,vec3(.62,.67,.76)*(.93+.12*vn(uv*7.)),sn*.94);gR=mix(gR,.75,sn);gM*=1.-sn;gEm*=1.-sn;gH*=1.-sn*.8;}
   if(m>=15&&m<=17&&an.y<.5){
@@ -256,7 +335,7 @@ function kindMaterial(two){const m=new THREE.MeshStandardMaterial({vertexColors:
 
 /* ───────── Inside the holes ───────── */
 const shaftShader={vertexShader:'varying vec3 w,l;void main(){l=position;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-  fragmentShader:`varying vec3 w,l;uniform vec3 c0,uSun,uSunC,uAmb;uniform float uR,uDep,uT,uK,uPit;${NOISE}
+  fragmentShader:`varying vec3 w,l;uniform vec3 c0,uSun,uSunC,uAmb;uniform float uR,uDep,uT,uK,uPit,uPl;${NOISE}
   vec2 u1,u2;float uk; // the wall is textured from two sides and blended, so rock stays put while the hole moves
   float F(vec2 s,vec2 o){return mix(fb(u2*s+o),fb(u1*s+o),uk);}float V(vec2 s,vec2 o){return mix(vn(u2*s+o),vn(u1*s+o),uk);}
   void main(){
@@ -268,6 +347,8 @@ const shaftShader={vertexShader:'varying vec3 w,l;void main(){l=position;w=(mode
     if(uK<1.5||uK>4.5){ // road crust, gravel, clay, then rock
       float yy=-y+(g-.5)*.35;c=mix(vec3(.26,.17,.11),vec3(.42,.28,.17),st);c=mix(c,vec3(.24,.21,.2)*(.7+.6*g),smoothstep(1.6,3.2,yy));
       float peb=V(vec2(4.),vec2(0.));c=mix(c,vec3(.4,.37,.33),smoothstep(.72,.8,peb)*.7);c=mix(c,vec3(.36,.34,.32)*(.5+V(vec2(9.),vec2(0.))),step(yy,.6));c=mix(c,vec3(.12),step(yy,.26));
+      if(uPl>1.5){float q=fract(yy*.42),z=floor(yy*.42);vec3 cake=mod(z,3.)<.5?vec3(.86,.62,.34):mod(z,3.)<1.5?vec3(.36,.19,.11):vec3(.93,.62,.68);c=cake*(.72+.5*peb);c=mix(c,vec3(1.,.95,.90),smoothstep(.80,.84,q));c=mix(c,vec3(.80,.10,.22),smoothstep(.72,.76,q)*step(q,.82)*step(.5,fract(z*.5)));c=mix(vec3(1.,.80,.87),c,smoothstep(.35,.42,yy));} // cut through a layer cake
+      else if(uPl>.5){c=vec3(dot(c,vec3(.33)))*vec3(1.35,1.36,1.45);c=mix(vec3(.62),c,smoothstep(.2,.9,yy));}
       c*=.6+.65*V(vec2(2.2,3.6),vec2(9.));}
     if(uK>.5&&uK<1.5){float k=abs(V(vec2(1.1,1.5),vec2(0.,uT*.12))-.5)*2.;em=vec3(6.,1.35,.12)*smoothstep(.16,.0,k)*smoothstep(.0,.35,dep);em+=vec3(3.2,.5,.03)*pow(clamp(dep,0.,1.),2.)*(.6+.6*F(vec2(1.),vec2(uT*.4)));
       if(uPit>.5){float b=fb(q*.7+uT*.25);em=mix(vec3(5.,.8,.05),vec3(9.,4.,.7),smoothstep(.45,.7,b))*(.35+b);}}
@@ -282,7 +363,7 @@ const shaftShader={vertexShader:'varying vec3 w,l;void main(){l=position;w=(mode
     c=pow(max(c,0.),vec3(1.7));
     vec3 o=c*(uSunC*sunny*3.+uAmb*exp(-dep*3.4)*1.6)*exp(-max(dep,0.)*1.3)+em;if(uPit>.5&&uK<.5)o=vec3(.0015);
     gl_FragColor=vec4(o,1.);}`};
-const shaftMat=pit=>new THREE.ShaderMaterial({...shaftShader,side:pit?THREE.FrontSide:THREE.BackSide,uniforms:{c0:{value:new Vector3()},uR:{value:1},uDep:{value:5},uK:{value:0},uPit:{value:pit?1:0},uT:U.uT,uSun:U.uSun,uSunC:U.uSunC,uAmb:U.uAmb}});
+const shaftMat=pit=>new THREE.ShaderMaterial({...shaftShader,side:pit?THREE.FrontSide:THREE.BackSide,uniforms:{c0:{value:new Vector3()},uR:{value:1},uDep:{value:5},uK:{value:0},uPit:{value:pit?1:0},uT:U.uT,uPl:U.uPl,uSun:U.uSun,uSunC:U.uSunC,uAmb:U.uAmb}});
 const rimMat=(c,ghost)=>new THREE.ShaderMaterial({transparent:!!ghost,depthTest:!ghost,depthWrite:!ghost,uniforms:{c:{value:new Color(c)},p:{value:1},o:{value:ghost?.3:1},g:{value:1}},
   vertexShader:'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec2 v;uniform vec3 c;uniform float p,o,g;void main(){float a=fract(atan(v.x,-v.y)/6.2831853);gl_FragColor=vec4((a<p?c*1.25:mix(c,vec3(.02),.55))*g,o);}'});
